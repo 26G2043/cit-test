@@ -675,7 +675,8 @@ function renderEdit(){
   };
 }
 
-app.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go});
+app.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(location.hash===g.dataset.go)route();else location.hash=g.dataset.go;return}const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});
+document.querySelector('header')?.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});
 addEventListener('hashchange',route);
 
 (async()=>{
