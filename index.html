@@ -45,7 +45,7 @@ h3{font-size:18px;margin:28px 0 10px}
 .note{font-size:13px;color:var(--mute)}
 .empty{padding:28px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--mute)}
 </style>
-<header><div class="hd"><h1><a href="#home">小テスト勉強帳</a></h1><nav class="tabs"><a href="#home" id="tabH">教科</a><a href="#cal" id="tabC">カレンダー</a></nav><span id="sync" class="note">読み込み中…</span></div></header>
+<header><div class="hd"><h1><a href="#home">小テスト勉強帳</a></h1><nav class="tabs"><a href="#home" id="tabH">教科</a><a href="#cal" id="tabC">カレンダー</a><a href="#done" id="tabD">終了</a></nav><span id="sync" class="note">読み込み中…</span></div></header>
 <main id="app"><div class="empty">読み込み中…</div></main>
 
 <style>
@@ -62,7 +62,7 @@ h3{font-size:18px;margin:28px 0 10px}
 .cal .c:nth-child(7n){border-right:0}.cal .c.out{background:var(--sub);opacity:.55}.cal .c.sel{outline:2px solid var(--pri);outline-offset:-2px}
 .cal .n{font-size:13px;font-weight:600}.cal .c.today .n{background:var(--pri);color:var(--pri-ink);border-radius:99px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center}
 .cal .ev{font-size:12px;line-height:1.3;padding:2px 5px;border-radius:5px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:600px){#sync{display:none}.tabs{margin-right:0}.calhd h2{font-size:20px}.calhd .btn{padding:6px 10px;font-size:14px}.exrow{gap:8px;padding:10px}.exrow .d{min-width:48px;font-size:14px}.cal .c{min-height:64px}.cal .ev{font-size:10px;padding:1px 3px}.tabs a{padding:5px 10px;font-size:14px}}
+@media(max-width:600px){#sync{display:none}.tabs{margin-right:0;gap:2px}.tabs a{padding:5px 8px!important}.calhd h2{font-size:20px}.calhd .btn{padding:6px 10px;font-size:14px}.exrow{gap:8px;padding:10px}.exrow .d{min-width:48px;font-size:14px}.cal .c{min-height:64px}.cal .ev{font-size:10px;padding:1px 3px}.tabs a{padding:5px 10px;font-size:14px}}
 .dayl{margin-top:18px}
 .exlist{display:flex;flex-direction:column;gap:8px;margin:0 0 24px}
 .exrow{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);cursor:pointer;text-align:left;width:100%;color:inherit;font:inherit}
@@ -102,7 +102,7 @@ h3{font-size:18px;margin:28px 0 10px}
 .fb.ok{background:var(--ok-soft)}.fb.ng{background:var(--ng-soft)}.fb.mid{background:var(--sub)}
 .fb strong{display:block;margin-bottom:4px}
 .nav{margin-top:22px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-textarea,input[type=text],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+textarea,input[type=text],input[type=search],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
 textarea{min-height:110px;resize:vertical}
 .flash{min-height:260px;border:1px solid var(--line);border-radius:14px;padding:28px 22px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;background:var(--bg);width:100%;text-align:left}
 .flash.back{background:var(--pri-soft);border-color:var(--pri)}
@@ -203,6 +203,7 @@ const dayDiff=e=>{const now=new Date(),j=d=>Math.floor((d.getTime()+9*3600e3)/86
 const exOf=s=>(s.exams||[]).slice().sort((a,b)=>exDate(a)-exDate(b));
 const exEnd=e=>new Date(e.date+'T'+(e.end||e.start||'23:59')+':00+09:00');
 const nextEx=s=>exOf(s).find(e=>exEnd(e)>new Date());
+const isDone=s=>exOf(s).length>0&&!nextEx(s);
 const fmtEx=e=>{const d=new Date(e.date+'T00:00:00Z');return `${d.getUTCMonth()+1}/${d.getUTCDate()}（${WD[d.getUTCDay()]}）${e.start?' '+e.start+(e.end?'〜'+e.end:''):''}`};
 const leftTag=e=>{if(!e)return '';const n=dayDiff(e);if(exEnd(e)<new Date())return '<span class="left done">終了</span>';return `<span class="left${n<=3?' soon':''}">${n<=0?'今日':n===1?'明日':'あと'+n+'日'}</span>`};
 const weakest=sid=>{const ts=testsOf(sid);const un=ts.filter(t=>stats(t.id).best==null);const done=ts.filter(t=>stats(t.id).best!=null).sort((a,b)=>stats(a.id).best-stats(b.id).best);const wr=ts.reduce((a,t)=>a+stats(t.id).wrong.length,0);return{un,low:done[0],wr}};
@@ -262,8 +263,9 @@ function render(){
   if(S.run)return renderRun();
   const h=location.hash.slice(1);
   if(h.startsWith('s-')&&subj(h.slice(2)))return renderSubject(h.slice(2));
-  document.getElementById('tabH')?.classList.toggle('on',h!=='cal');document.getElementById('tabC')?.classList.toggle('on',h==='cal');
+  document.getElementById('tabH')?.classList.toggle('on',h!=='cal'&&h!=='done');document.getElementById('tabC')?.classList.toggle('on',h==='cal');document.getElementById('tabD')?.classList.toggle('on',h==='done');
   if(h==='cal')return renderCal();
+  if(h==='done')return renderDone();
   if(h.startsWith('g-')){const m=h.slice(2),k=m.indexOf('~'),sid=m.slice(0,k),P=decodeURIComponent(m.slice(k+1)).split(SEP).filter(Boolean);if(subj(sid)&&P.length&&under(sid,P).length)return renderGroup(sid,P)}
   if(h.startsWith('t-')&&test(h.slice(2)))return renderTest(h.slice(2));
   renderHome();
@@ -278,7 +280,7 @@ function renderCal(){
   const by={};all.forEach(x=>(by[x.e.date]=by[x.e.date]||[]).push(x));
   if(!S.calD)S.calD=(Object.keys(by).filter(k=>k>=tk).sort()[0])||tk;
   let cells='';for(let i=0;i<42;i++){const d=new Date(start.getTime()+i*864e5),k=key(d),ev=(by[k]||[]).sort((a,b)=>exDate(a.e)-exDate(b.e));
-    cells+=`<div class="c${d.getUTCMonth()!==M?' out':''}${k===tk?' today':''}${k===S.calD?' sel':''}" data-day="${k}"><span class="n">${d.getUTCDate()}</span>${ev.map(x=>`<span class="ev" style="background:${esc(x.s.color||COLORS[0])}">${esc(x.s.name.replace(/\s.*/,'').slice(0,6))}</span>`).join('')}</div>`}
+    cells+=`<div class="c${d.getUTCMonth()!==M?' out':''}${k===tk?' today':''}${k===S.calD?' sel':''}" data-day="${k}"><span class="n">${d.getUTCDate()}</span>${ev.map(x=>`<span class="ev" style="background:${esc(x.s.color||COLORS[0])}${exEnd(x.e)<now?';opacity:.4;text-decoration:line-through':''}">${esc(x.s.name.replace(/\s.*/,'').slice(0,6))}</span>`).join('')}</div>`}
   const sel=(by[S.calD]||[]).sort((a,b)=>exDate(a.e)-exDate(b.e));const sd=new Date(S.calD+'T00:00:00Z');
   app.innerHTML=`<div class="calhd"><button class="btn" id="pm">‹ 前の月</button><h2>${Y}年${M+1}月</h2><button class="btn" id="nm">次の月 ›</button></div>
   <div class="cal">${[...WD].map(w=>`<div class="w">${w}</div>`).join('')}${cells}</div>
@@ -288,14 +290,25 @@ function renderCal(){
   document.getElementById('nm').onclick=()=>{S.calM=M<11?[Y,M+1]:[Y+1,0];render()};
   app.querySelectorAll('[data-day]').forEach(c=>c.onclick=()=>{S.calD=c.dataset.day;render()});
 }
+function renderDone(){
+  const ds=S.subjects.filter(isDone).sort((a,b)=>{const la=exOf(a).slice(-1)[0],lb=exOf(b).slice(-1)[0];return exDate(lb)-exDate(la)});
+  const card=s=>{const ts=testsOf(s.id),last=exOf(s).slice(-1)[0];return `<button class="card" data-go="#s-${esc(s.id)}" data-q="${esc((s.name+' '+s.teacher+' '+(s.term||'')).normalize('NFKC').toLowerCase())}" style="opacity:.85"><span class="mono" style="background:${esc(s.color||COLORS[0])}">${esc((s.name||'?')[0])}</span><b>${esc(s.name)}</b><span class="who">${esc(s.teacher)} 先生${s.term?' ・ '+esc(s.term):''}</span><span class="who" style="display:flex;gap:8px;align-items:center">${esc(last.title||'テスト')} ${esc(fmtEx(last).split(' ')[0])} <span class="left done">終了</span></span><span class="meta"><span>テスト ${ts.length}件</span><span>${ts.reduce((a,t)=>a+(t.questions||[]).length,0)}問</span></span></button>`};
+  const past=S.subjects.flatMap(s=>exOf(s).filter(e=>exEnd(e)<=new Date()).map(e=>({s,e}))).sort((a,b)=>exDate(b.e)-exDate(a.e));
+  app.innerHTML=`<h2>終了したテスト</h2><p class="lead">テストが終わった教科です。問題やまとめはそのまま見返せます。</p>
+  ${ds.length?`<input type="search" id="dq" placeholder="科目名・先生の名前で検索（例：微分、藤田）" value="${esc(S.dq||'')}" style="margin-bottom:16px"><p class="note" id="dqn" style="margin:-8px 0 12px"></p>`:''}
+  ${ds.length?`<div class="grid">${ds.map(card).join('')}</div>`:'<div class="empty">まだ終わったテストはありません。</div>'}
+  ${past.length?`<h3 id="pastH">終わったテストの記録</h3><div class="exlist">${past.map(({s,e})=>`<button class="exrow" data-go="#s-${esc(s.id)}" data-q="${esc((s.name+' '+s.teacher+' '+(s.term||'')+' '+(e.title||'')).normalize('NFKC').toLowerCase())}"><span class="d">${esc(fmtEx(e).split(' ')[0])}</span><span class="t">${esc(s.name)} ${esc(e.title||'')}<small>${esc([s.teacher+' 先生',e.room,e.weight].filter(Boolean).join(' ・ '))}</small></span><span class="left done">終了</span></button>`).join('')}</div>`:''}`;
+  const q=document.getElementById('dq');if(q){const f=()=>{S.dq=q.value;const w=q.value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);let n=0;app.querySelectorAll('[data-q]').forEach(el=>{const ok=w.every(x=>el.dataset.q.includes(x));el.style.display=ok?'':'none';if(ok&&el.classList.contains('card'))n++});document.getElementById('dqn').textContent=w.length?(n?n+'件の教科が見つかりました':'見つかりませんでした'):''};q.oninput=f;f()}
+}
 function renderHome(){
   const key=s=>{const e=nextEx(s);return e?exDate(e).getTime():9e15+(s.createdAt||0)};
   const up=S.subjects.flatMap(s=>exOf(s).filter(e=>exEnd(e)>new Date()).map(e=>({s,e}))).sort((a,b)=>exDate(a.e)-exDate(b.e));
   const exl=up.length?`<h3 style="margin-top:0">テストの予定</h3><div class="exlist">${up.map(({s,e})=>`<button class="exrow" data-go="#s-${esc(s.id)}"><span class="d">${esc(fmtEx(e).split(' ')[0])}</span><span class="t">${esc(s.name)} ${esc(e.title||'')}${e.tentative?'<span class="tag">日程は予想</span>':''}<small>${esc([e.start&&e.start+(e.end?'〜'+e.end:''),e.room,e.weight].filter(Boolean).join(' ・ '))}</small></span>${leftTag(e)}</button>`).join('')}</div>`:'';
-  const cards=S.subjects.sort((a,b)=>key(a)-key(b)).map(s=>{const ne=nextEx(s);
+  const nDone=S.subjects.filter(isDone).length;
+  const cards=S.subjects.filter(s=>!isDone(s)).sort((a,b)=>key(a)-key(b)).map(s=>{const ne=nextEx(s);
     const ts=testsOf(s.id),n=ts.reduce((a,t)=>a+(t.questions||[]).length,0);
     return `<button class="card" data-go="#s-${esc(s.id)}"><span class="mono" style="background:${esc(s.color||COLORS[0])}">${esc((s.name||'?')[0])}</span><b>${esc(s.name)}</b><span class="who">${esc(s.teacher)} 先生${s.term?' ・ '+esc(s.term):''}</span>${ne?`<span class="who" style="display:flex;gap:8px;align-items:center">次のテスト ${esc(fmtEx(ne).split(' ')[0])} ${leftTag(ne)}</span>`:''}<span class="meta"><span>テスト ${ts.length}件</span><span>${n}問</span></span></button>`}).join('');
-  app.innerHTML=`${up.length?`<a class="exrow" href="#cal" style="text-decoration:none;margin-bottom:20px"><span class="t">次のテスト：${esc(up[0].s.name)} ${esc(up[0].e.title||'')}<small>${esc(fmtEx(up[0].e))}${up[0].e.room?' ・ '+esc(up[0].e.room):''} ／ カレンダーで全部見る →</small></span>${leftTag(up[0].e)}</a>`:''}<h2>教科を選ぶ</h2><p class="lead">テストが近い順に並んでいます。カードを開くと、その教科のテストで勉強できます。</p>
+  app.innerHTML=`${up.length?`<a class="exrow" href="#cal" style="text-decoration:none;margin-bottom:20px"><span class="t">次のテスト：${esc(up[0].s.name)} ${esc(up[0].e.title||'')}<small>${esc(fmtEx(up[0].e))}${up[0].e.room?' ・ '+esc(up[0].e.room):''} ／ カレンダーで全部見る →</small></span>${leftTag(up[0].e)}</a>`:''}<h2>教科を選ぶ</h2><p class="lead">テストが近い順に並んでいます。カードを開くと、その教科のテストで勉強できます。${nDone?`テストが終わった教科（${nDone}件）は<a href="#done">「終了」タブ</a>にあります。`:''}</p>
   <div class="grid">${cards}<button class="card add" id="addS">＋ 教科を追加</button></div>${window.__STANDALONE__?'':'<p style="margin-top:24px"><button class="btn ghost" id="expW">公開用ファイルを書き出す（Vercel用）</button></p>'}`;
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
   document.getElementById('addS').onclick=()=>{S.edit={kind:'subject',data:{name:'',teacher:'',term:'',color:COLORS[S.subjects.length%COLORS.length]}};render()};
