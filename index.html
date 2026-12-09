@@ -215,10 +215,11 @@ const directOf=(sid,P)=>under(sid,P).filter(t=>pathOf(t).length===P.length);
 const gKey=(sid,P)=>sid+'~'+encodeURIComponent(P.join(SEP));
 const gLink=(sid,P)=>'#g-'+gKey(sid,typeof P==='string'?[P]:P);
 const crumbs=(sid,P,self)=>{const s=subj(sid);let h=`<a href="#home">教科一覧</a> ／ <a href="#s-${esc(sid)}">${esc(s.name)}</a>`;const n=self?P.length-1:P.length;for(let k=0;k<n;k++)h+=` ／ <a href="${esc(gLink(sid,P.slice(0,k+1)))}">${esc(P[k])}</a>`;return h};
+const collapse=(sid,P)=>{while(childrenOf(sid,P).length===1&&!directOf(sid,P).length)P=[...P,childrenOf(sid,P)[0]];return P};
 const nodeCard=(sid,P)=>{const list=under(sid,P),gid='grp_'+gKey(sid,P),gt=test(gid),st=stats(gid),ch=childrenOf(sid,P);
-  return `<button class="card" data-go="${esc(gLink(sid,P))}" style="min-height:0"><b>${esc(P[P.length-1])}</b><span class="who">${ch.length?ch.length+'つの範囲・':''}テスト${list.length}件・${gt.questions.length}問</span><div><div class="bar"><i style="width:${st.best??0}%"></i></div><span class="meta"><span>まとめて${st.at.length}回</span><span>${st.best==null?'未受験':'最高 '+st.best+'%'}</span></span></div></button>`};
+  return `<button class="card" data-go="${esc(gLink(sid,collapse(sid,P)))}" style="min-height:0"><b>${esc(P[P.length-1])}</b><span class="who">${ch.length?ch.length+'つの範囲・':''}テスト${list.length}件・${gt.questions.length}問</span><div><div class="bar"><i style="width:${st.best??0}%"></i></div><span class="meta"><span>まとめて${st.at.length}回</span><span>${st.best==null?'未受験':'最高 '+st.best+'%'}</span></span></div></button>`};
 const mergedCard=(sid,gid,title)=>{const s=subj(sid),gt=test(gid),st=stats(gid);return `<button class="card" data-go="#t-${esc(gid)}" style="min-height:0;width:100%;margin-bottom:16px;border-width:2px;border-color:${esc(s.color||COLORS[0])}"><b>${esc(title)}</b><span class="who">${gt.questions.length}問からランダムに出題</span><div><div class="bar"><i style="width:${st.best??0}%"></i></div><span class="meta"><span>受験${st.at.length}回</span><span>${st.best==null?'未受験':'最高 '+st.best+'%'}</span></span></div></button>`};
-const nodeBody=(sid,P)=>{const ch=childrenOf(sid,P),dt=directOf(sid,P);return `${ch.length?`<h3>範囲を選ぶ</h3><div class="grid">${ch.map(c=>nodeCard(sid,[...P,c])).join('')}</div>`:''}${dt.length?`<h3>${ch.length||P.length?'テストを選ぶ':''}</h3><div class="grid">${dt.map(tcard).join('')}</div>`:''}`};
+const nodeBody=(sid,P,flat)=>{const ch=childrenOf(sid,P),dt=directOf(sid,P);return `${ch.length?`${flat?'':'<h3>範囲を選ぶ</h3>'}<div class="grid">${ch.map(c=>nodeCard(sid,[...P,c])).join('')}</div>`:''}${dt.length?`<h3>${ch.length||P.length?'テストを選ぶ':''}</h3><div class="grid">${dt.map(tcard).join('')}</div>`:''}`};
 function renderGroup(sid,P){
   const s=subj(sid),list=under(sid,P),gid='grp_'+gKey(sid,P);
   app.innerHTML=`<p class="crumb">${crumbs(sid,P,true)}</p><h2>${esc(P[P.length-1])}</h2><p class="lead">${esc(s.name)} ・ テスト${list.length}件</p>
@@ -353,23 +354,29 @@ function renderSubject(sid){
     return `<button class="card" data-go="#t-${esc(t.id)}" style="min-height:0"><b>${esc(t.title)}</b>${t.note?`<span class="who">${esc(t.note)}</span>`:''}
     <div><div class="bar"><i style="width:${st.best??0}%"></i></div><span class="meta"><span>${n}問・受験${st.at.length}回</span><span>${st.best==null?'未受験':'最高 '+st.best+'%'}</span></span></div></button>`}).join('');
   app.innerHTML=`<p class="crumb"><a href="#home">教科一覧</a></p><h2>${esc(s.name)}</h2><p class="lead">${esc(s.teacher)} 先生${s.term?' ・ '+esc(s.term):''}</p>${s.note?`<p class="note" style="margin:-6px 0 14px">${esc(s.note)}</p>`:''}
-  ${exOf(s).length?`<div class="exbox">${exOf(s).map(e=>`<h4 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${esc(e.title||'テスト')} ${leftTag(e)}${e.tentative?'<span class="tag">日程は予想</span>':''}</h4><p>${esc(fmtEx(e))}${e.room?' ・ '+esc(e.room):''}</p>${e.weight?`<p>配点：${esc(e.weight)}</p>`:''}${e.memo?`<p>${esc(e.memo)}</p>`:''}`).join('')}
+  ${exOf(s).length?`<div class="exbox">${exOf(s).map(e=>`<h4 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${esc(e.title||'テスト')} ${leftTag(e)}${e.tentative?'<span class="tag">日程は予想</span>':''}</h4><p>${esc(fmtEx(e))}${e.room?' ・ '+esc(e.room):''}</p>${e.weight?`<p>配点：${esc(e.weight)}</p>`:''}${e.memo?`<p>${esc(e.memo)}</p>`:''}`).join('')}${notesOf(sid).length?`<div class="row" style="margin-top:10px"><button class="btn p" data-pr="1">このテストのまとめを印刷（A4両面）</button></div>`:''}
     ${(()=>{const w=weakest(sid);const a=[];if(w.un.length)a.push(`まだ解いていないテストが <b>${w.un.length}件</b> あります（例：<a href="#t-${esc(w.un[0].id)}">${esc(w.un[0].title)}</a>）`);if(w.low)a.push(`いちばん点が低いのは <a href="#t-${esc(w.low.id)}">${esc(w.low.title)}</a>（最高 ${stats(w.low.id).best}%）`);if(w.wr)a.push(`間違えたまま残っている問題が <b>${w.wr}問</b> あります`);return a.length?`<p style="margin-top:10px"><b>次にやること</b></p>${a.map(x=>`<p>・${x}</p>`).join('')}`:''})()}</div>`:''}
-  <div class="row" style="margin-bottom:16px"><button class="btn p" id="addT">＋ テストを追加</button><button class="btn" id="prS">勉強資料を印刷</button><button class="btn" id="edS">教科を編集</button></div>
-  ${ts.length>1?(()=>{const at=test('all_'+sid),st=stats(at.id);return `<button class="card" data-go="#t-all_${esc(sid)}" style="min-height:0;border-width:2px;border-color:${esc(s.color||COLORS[0])};margin-bottom:12px;width:100%"><b>教科まるごとテスト</b><span class="who">全テスト${ts.length}件・${at.questions.length}問からランダムに出題</span><div><div class="bar"><i style="width:${st.best??0}%"></i></div><span class="meta"><span>受験${st.at.length}回</span><span>${st.best==null?'未受験':'最高 '+st.best+'%'}</span></span></div></button>`})():''}
-  ${ts.length?nodeBody(sid,[]):'<div class="empty">まだテストがありません。「＋ テストを追加」から作れます。</div>'}
+
+  ${(()=>{if(!ts.length)return '<div class="empty">まだテストがありません。下の「＋ テストを追加」から作れます。</div>';
+    const top=childrenOf(sid,[]),ne=nextEx(s),cg=(ne&&ne.group&&top.includes(ne.group))?ne.group:(top.length===1?top[0]:null);
+    if(!cg)return (ts.length>1?mergedCard(sid,'all_'+sid,'教科まるごとテスト'):'')+nodeBody(sid,[]);
+    const P=collapse(sid,[cg]),others=top.filter(g=>g!==cg),rest=directOf(sid,[]);
+    return `<h3 style="margin-top:8px">${esc(cg)}${ne?` <span class="note">（${esc(fmtEx(ne).split(' ')[0])}）</span>`:''}</h3>${under(sid,[cg]).length>1?mergedCard(sid,'grp_'+gKey(sid,[cg]),cg+'の範囲をまとめて解く'):''}${nodeBody(sid,P,true)}
+      ${others.length||rest.length?`<h3>ほかのテスト</h3><div class="grid">${others.map(g=>nodeCard(sid,[g])).join('')}${rest.map(tcard).join('')}</div>${mergedCard(sid,'all_'+sid,'教科まるごとテスト')}`:''}`})()}
+
   <h3>勉強資料（まとめ）</h3>
   ${notesOf(sid).length?`<div class="list">${notesOf(sid).map(n=>`<div class="item" style="display:flex;gap:10px;align-items:center;padding:10px 14px"><span style="flex:1"><b>${esc(n.title)}</b><br><span class="note">${String(n.body||'').split('\n').length}行</span></span><button class="btn" data-nv="${esc(n.id)}">見る</button><button class="btn" data-ne="${esc(n.id)}">編集</button></div>`).join('')}</div>`:'<div class="empty">まとめはまだありません。</div>'}
   <div class="row" style="margin-top:10px"><button class="btn" id="addN">＋ まとめを追加</button></div>
   <h3>授業メモ</h3><p class="note" style="margin:-4px 0 8px">この教科のメモです。入力すると自動で保存されます（自分だけが見られます）。</p>
   <textarea id="memo" style="min-height:260px;line-height:1.7" placeholder="例：12/9 小テストは第10・11回から。判例は結論と理由をセットで覚える">${esc(S.memos[sid]?.text||'')}</textarea>
-  <p class="note" id="memoSt" style="margin:6px 0 0">${S.memos[sid]?.updatedAt?'最終保存 '+fmt(S.memos[sid].updatedAt):''}</p>`;
+  <p class="note" id="memoSt" style="margin:6px 0 0">${S.memos[sid]?.updatedAt?'最終保存 '+fmt(S.memos[sid].updatedAt):''}</p>
+  <h3>この教科を管理</h3><div class="row"><button class="btn" id="addT">＋ テストを追加</button><button class="btn" id="edS">教科を編集（日程など）</button>${exOf(s).length?'':'<button class="btn" id="prS">勉強資料を印刷</button>'}</div>`;
   const mt=document.getElementById('memo'),ms=document.getElementById('memoSt');
   mt.oninput=()=>{ms.textContent='入力中…';clearTimeout(mt._h);mt._h=setTimeout(()=>saveMemo(sid,mt.value,ms),900)};
   mt.onblur=()=>{if(mt._h){clearTimeout(mt._h);saveMemo(sid,mt.value,ms)}};
   document.getElementById('addT').onclick=()=>{S.edit={kind:'test',data:{subjectId:sid,title:'',note:'',questions:[]}};render()};
   document.getElementById('edS').onclick=()=>{S.edit={kind:'subject',data:{...s}};render()};
-  document.getElementById('prS').onclick=()=>{S.edit={kind:'print',sid,sel:new Set(notesOf(sid).map(n=>n.id)),cols:3,size:'m',name:true};render()};
+  app.querySelectorAll('#prS,[data-pr]').forEach(b=>b.onclick=()=>{S.edit={kind:'print',sid,sel:new Set(notesOf(sid).map(n=>n.id)),cols:3,size:'m',name:true};render()});
   document.getElementById('addN').onclick=()=>{S.edit={kind:'note',data:{subjectId:sid,title:'',body:'',order:notesOf(sid).length}};render()};
   app.querySelectorAll('[data-ne]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.ne);S.edit={kind:'note',data:{...n}};render()});
   app.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.nv);S.edit={kind:'noteview',data:n};render()});
