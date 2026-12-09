@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>小テスト勉強帳</title>
+<title>小テスト勉強帳</title><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" href="/favicon.png"><link rel="manifest" href="/manifest.json"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
 <meta name="claude:search" content="大学の小テスト対策用の勉強サイト。教科と先生ごとのカードを開き、4択クイズ、フラッシュカード、間違えた問題の解き直し、単語の記述問題で復習できる。点数の履歴が残り、教科ごとに授業メモを書けて、回ごとのまとめ（勉強資料）を見たり編集したりでき、選んだ回をカンペ形式の段組みPDFにして印刷でき、画面から教科・テスト・問題を追加・編集できる。白地に青のすっきりした行政サイト風のデザイン。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
@@ -389,13 +389,16 @@ function renderTest(tid){
   const TP=t.id.startsWith('grp_')?decodeURIComponent(t.id.slice(t.id.indexOf('~')+1)).split(SEP).filter(Boolean):t.all?[]:pathOf(t);
   app.innerHTML=`<p class="crumb">${crumbs(t.subjectId,TP,false)}</p><h2>${esc(t.title)}</h2><p class="lead">${qs.length}問（4択 ${qs.length-nW}・記述 ${nW}）${t.note?' ・ '+esc(t.note):''}</p>
   <div class="list">
+   ${(()=>{const p=progOf(tid);if(!p)return '';const n=p.qids.length,done=(p.ans||[]).length,ok=(p.ans||[]).filter(a=>a.ok).length;return `<div class="item" style="border-color:var(--pri)"><h4>途中から再開</h4><p class="note" style="margin:4px 0 12px">${p.mode==='wrong'?'解き直し':'クイズ'}を ${Math.min(p.i+1,n)}問目／${n}問 まで進めています（ここまで ${ok}/${done} 正解）。${fmt(p.at)} に中断。</p><div class="row"><button class="btn p" id="resume">続きから</button><button class="btn t" id="discard">やりかけを消す</button></div></div>`})()}
    <div class="item"><h4>クイズで解く</h4><p class="note" style="margin:4px 0 12px">1問ずつ答えて採点します。記述問題は単語を入力して答え合わせします。</p><div class="row"><button class="btn p" data-run="quiz">はじめる</button><button class="btn" data-run="quiz" data-shuf="1">順番をシャッフル</button></div>${t.all?`<div class="row" style="margin-top:8px">${[10,20,30,50].filter(n=>n<qs.length).map(n=>`<button class="btn" data-run="quiz" data-shuf="1" data-n="${n}">ランダム${n}問</button>`).join('')}</div>`:''}</div>
    <div class="item"><h4>間違えた問題だけ</h4><p class="note" style="margin:4px 0 12px">${wr.length?`いま ${wr.length}問 残っています。正解すると消えます。`:'間違えた問題はありません。'}</p><button class="btn" data-run="wrong" ${wr.length?'':'disabled'}>解き直す</button></div>
    <div class="item"><h4>フラッシュカード</h4><p class="note" style="margin:4px 0 12px">問題と答えをめくって暗記します。点数は記録しません。</p><button class="btn" data-run="flash">めくる</button></div>
   </div>
   <h3>点数の記録</h3>${hist?`<table class="hist"><thead><tr><th>日時</th><th>モード</th><th>点数</th></tr></thead><tbody>${hist}</tbody></table>`:'<p class="note">まだ記録がありません。</p>'}
   ${t.all?'':`<h3>このテストを管理</h3><div class="row"><button class="btn" id="edT">問題を編集・追加</button><button class="btn d" id="delT">テストを削除</button></div>`}`;
-  app.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>startRun(tid,b.dataset.run,!!b.dataset.shuf,+b.dataset.n||0));
+  app.querySelectorAll('[data-run]').forEach(b=>b.onclick=async()=>{if(b.dataset.run!=='flash'&&progOf(tid)&&!await ask('やりかけのテストがあります。最初から始めると、やりかけは消えます。'))return;startRun(tid,b.dataset.run,!!b.dataset.shuf,+b.dataset.n||0)});
+  const rs=document.getElementById('resume');if(rs)rs.onclick=()=>resumeRun(tid);
+  const dc=document.getElementById('discard');if(dc)dc.onclick=()=>{dropProg(tid);render()};
   if(t.all)return;
   document.getElementById('edT').onclick=()=>{S.edit={kind:'test',data:JSON.parse(JSON.stringify(t))};render()};
   document.getElementById('delT').onclick=async()=>{if(!await ask(`「${t.title}」を削除します。点数の記録も見られなくなります。`))return;await S.db.doc('tests/'+tid).delete();location.hash='#s-'+t.subjectId;toast('削除しました')};
@@ -447,13 +450,28 @@ async function makeSheet(s,notes,E){
   }finally{box.remove();b.disabled=false}
 }
 
+const PROG_DAYS=7;
+const progCol=()=>'data/users/'+S.uid+'/lists/progress';
+const progKey=tid=>encodeURIComponent(tid).replace(/[.%]/g,'_');
+const sigOf=qs=>{let h=0;const str=qs.map(q=>q.id+'\u0001'+q.q+'\u0001'+(q.answer??'')+(q.model||'')).join('\u0002');for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return String(h)};
+function progOf(tid){const p=S.prog&&S.prog[progKey(tid)];if(!p)return null;if(Date.now()-(p.at||0)>PROG_DAYS*864e5){dropProg(tid);return null}return p}
+function dropProg(tid){if(S.prog)delete S.prog[progKey(tid)];S.db&&S.db.collection(progCol()).doc(progKey(tid)).delete().catch(()=>{})}
+function saveProg(){const R=S.run;if(!R||R.mode==='flash'||R.done||!S.db)return;
+  const d={tid:R.tid,mode:R.mode,qids:R.qs.map(q=>q.id),i:R.i,ans:Object.entries(R.ans).map(([k,v])=>({k,ok:!!v.ok,pick:v.pick??null,text:v.text??null})),at:Date.now(),sig:sigOf(R.qs)};
+  (S.prog=S.prog||{})[progKey(R.tid)]=d;
+  if(S.progBusy){S.progNext=d;return}
+  const go=async x=>{S.progBusy=true;try{await S.db.collection(progCol()).doc(progKey(x.tid)).set(x)}catch(e){}S.progBusy=false;if(S.progNext){const n=S.progNext;S.progNext=null;go(n)}};go(d)}
+function resumeRun(tid){const p=progOf(tid),t=test(tid);if(!p||!t)return;const by={};(t.questions||[]).forEach(q=>by[q.id]=q);
+  const qs=p.qids.map(id=>by[id]);if(qs.some(q=>!q)||sigOf(qs)!==p.sig){dropProg(tid);toast('問題が変わったので、最初からやり直してください');render();return}
+  const ans={};(p.ans||[]).forEach(a=>{const v={ok:a.ok};if(a.pick!=null)v.pick=a.pick;if(a.text!=null)v.text=a.text;ans[a.k]=v});
+  S.run={tid,mode:p.mode,qs,i:Math.min(p.i,qs.length-1),ans,flip:false};render();window.scrollTo(0,0)}
 function startRun(tid,mode,shuf,lim){
   const t=test(tid);let qs=t.questions||[];
   if(mode==='wrong'){const w=stats(tid).wrong;qs=qs.filter(q=>w.includes(q.id))}
   if(shuf||mode==='wrong')qs=shuffle(qs);
   if(lim)qs=qs.slice(0,lim);
   if(!qs.length)return toast('問題がありません');
-  S.run={tid,mode,qs,i:0,ans:{},flip:false};render();window.scrollTo(0,0);
+  S.run={tid,mode,qs,i:0,ans:{},flip:false};if(mode!=='flash')saveProg();render();window.scrollTo(0,0);
 }
 
 function renderRun(){
@@ -481,18 +499,18 @@ function renderRun(){
   }
   const canNext=a&&!a.pending;
   app.innerHTML=head+`<p class="qtext">${esc(q.q)}</p>${body}<div class="nav"><span></span><button class="btn p" id="nx" ${canNext?'':'disabled'}>${R.i<n-1?'次の問題 →':'結果を見る'}</button></div>`;
-  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;R.ans[q.id]={pick:k,ok:k===q.answer};renderRun()});
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;R.ans[q.id]={pick:k,ok:k===q.answer};saveProg();renderRun()});
   const wa=document.getElementById('wa');
-  const check=()=>{const text=wa.value.trim();if(!text)return toast('答えを入力してください');R.ans[q.id]={text,ok:alts(q).some(x=>q.exact?x===text:norm(x)===norm(text))};renderRun();const nx=document.getElementById('nx');if(nx)nx.focus()};
+  const check=()=>{const text=wa.value.trim();if(!text)return toast('答えを入力してください');R.ans[q.id]={text,ok:alts(q).some(x=>q.exact?x===text:norm(x)===norm(text))};saveProg();renderRun();const nx=document.getElementById('nx');if(nx)nx.focus()};
   if(wa&&!a){wa.oninput=()=>R.draft=wa.value;wa.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();check()}};wa.focus({preventScroll:true})}
   const g=document.getElementById('grade');if(g)g.onclick=check;
-  const sk=document.getElementById('skip');if(sk)sk.onclick=()=>{R.ans[q.id]={text:'',ok:false};renderRun()};
-  const fx=document.getElementById('fix');if(fx)fx.onclick=()=>{R.ans[q.id].ok=true;renderRun()};
-  document.getElementById('nx').onclick=()=>{R.draft='';if(R.i<n-1){R.i++;renderRun();window.scrollTo(0,0)}else finish()};
+  const sk=document.getElementById('skip');if(sk)sk.onclick=()=>{R.ans[q.id]={text:'',ok:false};saveProg();renderRun()};
+  const fx=document.getElementById('fix');if(fx)fx.onclick=()=>{R.ans[q.id].ok=true;saveProg();renderRun()};
+  document.getElementById('nx').onclick=()=>{R.draft='';if(R.i<n-1){R.i++;saveProg();renderRun();window.scrollTo(0,0)}else finish()};
 }
 
 async function finish(){
-  const R=S.run;R.done=true;
+  const R=S.run;R.done=true;dropProg(R.tid);
   const score=R.qs.filter(q=>R.ans[q.id]&&R.ans[q.id].ok).length,total=R.qs.length;R.score=score;
   renderResult();
   try{
@@ -652,6 +670,7 @@ addEventListener('hashchange',route);
   importSeed(db).catch(()=>{});
   db.collection('notes').onSnapshot(sn=>{S.notes=sn.docs.map(x=>({id:x.id,...x.data()}));if(S.loaded&&!S.run&&!S.edit)render()},()=>{});
   db.collection('data/users/'+S.uid+'/lists/memos').onSnapshot(sn=>{sn.docs.forEach(x=>{if(!S.memos[x.id]||(x.data().updatedAt||0)>=(S.memos[x.id].updatedAt||0))S.memos[x.id]=x.data()});const m=document.getElementById('memo');if(m&&document.activeElement!==m&&!m._h&&location.hash.startsWith('s-',1)){const r=S.memos[location.hash.slice(3)];if(r){m.value=r.text||'';const st=document.getElementById('memoSt');if(st)st.textContent='最終保存 '+fmt(r.updatedAt)}}},()=>{});
+  db.collection('data/users/'+S.uid+'/lists/progress').onSnapshot(sn=>{const r={};sn.docs.forEach(x=>r[x.id]=x.data());S.prog=r;if(S.loaded&&!S.run&&!S.edit&&location.hash.startsWith('#t-'))render()},()=>{});
   db.collection('data/users/'+S.uid).onSnapshot(sn=>{const r={};sn.docs.forEach(x=>r[x.id]=x.data());S.res=r;if(S.loaded&&!S.run&&!S.edit)render()},()=>{});
 })();
 }
