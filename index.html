@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="715e29a2e9">
-<title>小テスト勉強帳</title><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
+<meta name="app-ver" content="9c556f7145">
+<title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
 <meta name="claude:search" content="大学の小テスト対策用の勉強サイト。教科と先生ごとのカードを開き、4択クイズ、フラッシュカード、間違えた問題の解き直し、単語の記述問題で復習できる。点数の履歴が残り、教科ごとに授業メモを書けて、回ごとのまとめ（勉強資料）を見たり編集したりでき、選んだ回をカンペ形式の段組みPDFにして印刷でき、画面から教科・テスト・問題を追加・編集できる。白地に青のすっきりした行政サイト風のデザイン。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
@@ -24,6 +26,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg viewBox="120 220 784 460"><path d="M512 250 L880 410 L512 570 L144 410Z" fill="#FACC15"/><path d="M300 480 v150 q212 110 424 0 v-150 l-212 92z" fill="#EAB308"/><path d="M820 435 v190" stroke="#FACC15" stroke-width="20"/><circle cx="820" cy="640" r="30" fill="#FACC15"/></svg><b>小テスト勉強帳</b></div>
 <style>
 header{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
 .hd{max-width:880px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px;min-height:60px}
@@ -118,6 +121,8 @@ html[data-fs=s] main{font-size:15px}html[data-fs=s] .qtext{font-size:17px}html[d
 .set{border:1px solid var(--line);border-radius:12px;overflow:hidden}.set>div{padding:14px 16px;border-top:1px solid var(--line)}.set>div:first-child{border-top:0}.set h4{margin:0 0 8px;font-size:15px}
 @media(max-width:600px){.hd{gap:6px;padding:8px 10px}.hd h1{font-size:16px;white-space:nowrap;flex:1 1 auto}.hd h1 .fl{display:none}.tabs a{font-size:14px}}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:calc(100% - 24px)}.updbar .btn{min-height:38px;background:var(--pri);color:var(--pri-ink);border:0}
+#splash{position:fixed;inset:0;z-index:100;background:#0F172A;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;transition:opacity .35s}#splash.out{opacity:0;pointer-events:none}#splash svg{width:132px;height:132px}#splash b{font-size:21px;letter-spacing:.06em;font-weight:700}
+@media (display-mode:standalone){#splash{display:flex}}
 .rep{margin-top:14px}.rep summary{color:var(--mute);font-size:14px;cursor:pointer;min-height:32px}
 @media(max-width:600px){.opt{min-height:60px;font-size:17px;padding:14px 14px}.qtext{font-size:18px}.opt .k{width:32px;height:32px}}
 textarea,input[type=text],input[type=search],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
@@ -304,6 +309,7 @@ function route(){
 function render(){
   if(document.activeElement&&(document.activeElement.id==='memo'||document.activeElement.id==='fq'||document.activeElement.id==='mvIn'||document.activeElement.id==='addIn'||document.activeElement.id==='nick'))return;
   if(!S.loaded){app.innerHTML='<div class="empty">読み込み中…</div>';return}
+  hideSplash();
   if(!S.db){app.innerHTML='<div class="empty">データに接続できませんでした。claude.ai にサインインした状態で開き直してください。</div>';return}
   if(S.edit)return renderEdit();
   if(S.run)return renderRun();
@@ -489,6 +495,7 @@ async function checkUpdate(force){
     const nv=m[1],busy=S.run&&!S.run.done||S.edit||['memo','fq','addIn','mvIn','nick','bulk'].includes(document.activeElement?.id);
     const go=()=>location.replace(location.pathname+'?u='+nv+location.hash);
     if(!busy&&!force)return go();
+    try{navigator.setAppBadge&&navigator.setAppBadge(1)}catch(e){}
     if(document.getElementById('updbar'))return;
     const b=document.createElement('div');b.id='updbar';b.className='updbar';b.innerHTML='<span>新しいバージョンがあります</span><button class="btn">更新する</button>';document.body.appendChild(b);b.querySelector('button').onclick=go;
   }catch(e){}
@@ -499,6 +506,10 @@ if(window.__STANDALONE__){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
   setInterval(()=>checkUpdate(),30*60*1000);
 }
+
+function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.dataset.h)return;sp.dataset.h='1';const wait=Math.max(0,700-performance.now());setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},wait)}
+setTimeout(hideSplash,5000);
+try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
 
 function renderCal(){
   const all=S.subjects.flatMap(s=>exOf(s).map(e=>({s,e})));
