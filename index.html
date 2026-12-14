@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="4de718e277">
+<meta name="app-ver" content="52370cc31d">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -531,8 +531,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.15.0';
+const APP_VERSION='1.15.1';
 const CHANGELOG=[
+ ['1.15.1','12/14','PDF作成にプログレスバー'],
  ['1.15.0','12/14','はじめての説明（スライド）、画面を下に引っぱって更新'],
  ['1.14.0','12/14','検索：空白で言葉を並べて検索、少し違う言い方でもヒット'],
  ['1.13.1','12/14','はじめは正解しても自動で次に進まないように'],
@@ -772,11 +773,14 @@ async function makeSheet(s,notes,E,tests=[]){
   const st=document.getElementById('pdfSt'),b=document.getElementById('go');
   const dl=await claude.use('downloads');
   if(!dl){st.textContent='この画面ではファイルを保存できません';return}
-  b.disabled=true;st.textContent='レイアウト中…';
+  b.disabled=true;st.textContent='準備中…';
+  let bar=document.getElementById('pdfBar');if(!bar){st.insertAdjacentHTML('afterend','<div class="prog" id="pdfBar" role="progressbar" aria-label="PDFの作成状況" aria-valuemin="0" aria-valuemax="100" style="margin:10px 0 0;height:8px"><i style="width:0"></i></div>');bar=document.getElementById('pdfBar')}
+  const prog=v=>{v=Math.max(0,Math.min(100,Math.round(v)));bar.hidden=false;bar.firstElementChild.style.width=v+'%';bar.setAttribute('aria-valuenow',v)};prog(2);
   const box=document.createElement('div');box.className='ks';document.body.appendChild(box);
   try{
-    await loadPdfLib();
+    await loadPdfLib();prog(8);
     await Promise.all(['400','500','700'].map(w=>document.fonts.load(`${w} 12px "Noto Sans JP"`,'あ漢A'))).catch(()=>{});
+    prog(12);st.textContent='レイアウト中…';
     const fs={s:9.4,m:10.4,l:11.8}[E.size]||10.4;
     const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
     const title=`${s?.name||''} ${notes.length===1&&!tests.length?notes[0].title:!notes.length&&tests.length===1?tests[0].title:'まとめ'}`;
@@ -799,15 +803,17 @@ async function makeSheet(s,notes,E,tests=[]){
         moved.forEach(m=>cols[ci].appendChild(m));
       }
     }
-    st.textContent=`PDFを作成中…（${pages.length}ページ）`;
+    prog(20);const NP=pages.length,pg=k=>{prog(20+75*k/NP);st.textContent=k<NP?`PDFを作成中… ${k+1} / ${NP}ページ`:'保存の準備中…'};pg(0);
+    await new Promise(r=>setTimeout(r,30));
     const opt={margin:0,image:{type:'jpeg',quality:0.96},html2canvas:{scale:3,backgroundColor:'#ffffff',width:794,height:1123,scrollX:0,scrollY:0},jsPDF:{unit:'px',format:[794,1123],orientation:'portrait',hotfixes:['px_scaling']}};
-    let w=html2pdf().set(opt).from(pages[0]).toPdf();
-    for(const p of pages.slice(1))w=w.get('pdf').then(pdf=>pdf.addPage()).from(p).toContainer().toCanvas().toPdf();
+    let w=html2pdf().set(opt).from(pages[0]).toPdf().then(()=>pg(1));
+    pages.slice(1).forEach((p,k)=>{w=w.get('pdf').then(pdf=>pdf.addPage()).from(p).toContainer().toCanvas().toPdf().then(()=>pg(k+2))});
     const blob=await w.outputPdf('blob');
     const name=(ymd+'_'+(s?.name||'')+'_'+(notes.length===1&&!tests.length?notes[0].title:'勉強資料')).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
-    await dl.save({filename:name,data:blob});
+    prog(98);await dl.save({filename:name,data:blob});prog(100);
     st.textContent=`保存しました（${pages.length}ページ）`;
   }catch(e){
+    bar.hidden=true;
     st.textContent=e&&e.code==='declined'?'保存をキャンセルしました':e&&e.code==='host_unavailable'?'このアプリでは保存できません。ブラウザかPCで開いてください':'PDFを作成できませんでした';
   }finally{box.remove();b.disabled=false}
 }
