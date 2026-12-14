@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="23d4d43ce0">
+<meta name="app-ver" content="4de718e277">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -124,6 +124,23 @@ html[data-fs=s] main{font-size:15px}html[data-fs=s] .qtext{font-size:17px}html[d
 .set{border:1px solid var(--line);border-radius:12px;overflow:hidden}.set>div{padding:14px 16px;border-top:1px solid var(--line)}.set>div:first-child{border-top:0}.set h4{margin:0 0 8px;font-size:15px}
 @media(max-width:600px){.hd{gap:6px;padding:8px 10px}.hd h1{font-size:16px;white-space:nowrap;flex:1 1 auto}.hd h1 .fl{display:none}.tabs a{font-size:14px}}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:calc(100% - 24px)}.updbar .btn{min-height:38px;background:var(--pri);color:var(--pri-ink);border:0}
+#onb{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 16px);touch-action:pan-y}
+#onb .sk{align-self:flex-end;min-height:44px;padding:0 12px;border:0;background:none;color:var(--pri);font-size:16px;cursor:pointer}
+#onb .vp{flex:1;overflow:hidden;display:flex;align-items:center}
+#onb .tr{display:flex;width:100%;transition:transform .3s ease}
+#onb .sl{flex:0 0 100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 6px;max-width:100%}
+#onb .ic{width:96px;height:96px;border-radius:24px;background:var(--pri-soft);color:var(--pri);display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+#onb .ic svg{width:52px;height:52px}
+#onb .ic.app{background:#0F172A;color:#FACC15}
+#onb h2{font-size:24px;margin:0 0 12px}
+#onb .tx{font-size:16px;line-height:1.8;color:var(--ink);max-width:420px;text-align:left}
+#onb .tx ol,#onb .tx ul{margin:0;padding-left:1.3em}#onb .tx li{margin:4px 0}
+#onb .ft{display:flex;flex-direction:column;align-items:center;gap:16px}
+#onb .dots{display:flex;gap:8px}#onb .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#onb .dots i.on{background:var(--pri);width:20px;border-radius:4px}
+#onb .bt{display:flex;gap:12px;width:100%;max-width:420px}#onb .bt .btn{flex:1;min-height:52px;font-size:17px}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:80;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:var(--pri);transform:translateY(-70px);opacity:0;pointer-events:none}
+#ptr svg{width:22px;height:22px;transition:transform .2s}#ptr.ready svg{transform:rotate(180deg)}
+#ptr.spin svg{animation:ptrs .8s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 #splash{position:fixed;inset:0;z-index:100;background:#0F172A;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;transition:opacity .35s}#splash.out{opacity:0;pointer-events:none}#splash svg{width:132px;height:132px}#splash b{font-size:21px;letter-spacing:.06em;font-weight:700}
 @media (display-mode:standalone){#splash{display:flex}}
 .rep{margin-top:14px}.rep summary{color:var(--mute);font-size:14px;cursor:pointer;min-height:32px}
@@ -510,12 +527,13 @@ function renderMe(){
   app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{lsSet('qsb-theme',b.dataset.th);applyTheme();renderMe()});
   app.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{lsSet('qsb-fs',b.dataset.fs);applyFs();renderMe()});
   document.getElementById('meAuto').onchange=e=>lsSet('qsb-auto',e.target.checked?'1':'0');
-  const mi=document.getElementById('meIntro');if(mi)mi.onclick=()=>{lsSet('qsb-intro-ok','');location.hash='#home'};
+  const mi=document.getElementById('meIntro');if(mi)mi.onclick=()=>showOnb();
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.14.0';
+const APP_VERSION='1.15.0';
 const CHANGELOG=[
+ ['1.15.0','12/14','はじめての説明（スライド）、画面を下に引っぱって更新'],
  ['1.14.0','12/14','検索：空白で言葉を並べて検索、少し違う言い方でもヒット'],
  ['1.13.1','12/14','はじめは正解しても自動で次に進まないように'],
  ['1.13.0','12/14','三段論法の問題（大前提・小前提・結論を書いて自己採点）'],
@@ -548,6 +566,54 @@ if(window.__STANDALONE__){
   setInterval(()=>checkUpdate(),30*60*1000);
 }
 
+const ONB_IC={
+ app:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3zM5 13.2v4L12 21l7-3.8v-4L12 17l-7-3.8z"/></svg>',
+ quiz:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-8.6 13.4L6 12l1.4-1.4 3 3 6.2-6.2L18 8.8l-7.6 7.6z"/></svg>',
+ find:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z"/></svg>',
+ home:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm0 18H7V5h10v14zm-6-9V7h2v3h3v2h-3v3h-2v-3H8v-2h3z"/></svg>'};
+const isAppMode=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function showOnb(){
+  if(document.getElementById('onb'))return;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),and=/Android/.test(navigator.userAgent);
+  const sl=[
+   ['app','小テスト勉強帳へようこそ','<p style="margin:0">大学の小テストや期末の対策を、教科ごとに問題とまとめで勉強できるアプリです。登録やログインは要りません。</p>'],
+   ['quiz','教科を選んで解く','<ol><li>ホームで<b>教科</b>を選ぶ</li><li><b>テスト</b>を選んで「クイズで解く」（5問・10問なども選べる）</li><li>間違えた問題は「<b>間違えた問題だけ</b>」で解き直せる</li><li>「まとめ」は印刷用のPDFにもできる</li></ol>'],
+   ['find','ほかにできること','<ul><li><b>検索</b>：用語を入れると全教科から探せる（空白で区切って複数でもOK）</li><li><b>カレンダー</b>：テストの日程と残り日数</li><li>右上の<b>人のアイコン</b>：文字の大きさ・ダークモード・記録の引き継ぎ・AIで問題を増やす</li></ul>'],
+   ['lock','知っておいてほしいこと','<ul><li>点数ややりかけは<b>この端末だけ</b>に保存されます。機種変更のときはマイページの「記録の引き継ぎ」を使ってください</li><li>テストの日程は予想です。正式な日程は授業やmanabaで確認してください</li><li>画面を下に引っぱると、最新の状態に更新できます（ホーム画面に追加したとき）</li></ul>'],
+  ];
+  if(!isAppMode())sl.push(['home','ホーム画面に追加しよう',ios?'<ol><li>Safariの下にある<b>共有ボタン</b>（□に↑）を押す</li><li>「<b>ホーム画面に追加</b>」を押す</li><li>右上の「<b>追加</b>」を押す</li></ol><p class="note" style="margin:12px 0 0">アプリのように全画面で開けて、更新も自動で入ります。</p>':and?'<ol><li>Chromeの右上の<b>︙</b>を押す</li><li>「<b>ホーム画面に追加</b>」を押す</li><li>「<b>追加</b>」を押す</li></ol><p class="note" style="margin:12px 0 0">アプリのように全画面で開けて、更新も自動で入ります。</p>':'<ul><li><b>iPhone</b>：Safariの共有ボタン →「ホーム画面に追加」</li><li><b>Android</b>：Chromeの︙ →「ホーム画面に追加」</li></ul><p class="note" style="margin:12px 0 0">スマホならアプリのように全画面で使えます。</p>']);
+  const n=sl.length;let i=0;
+  const el=document.createElement('div');el.id='onb';el.setAttribute('role','dialog');el.setAttribute('aria-label','使い方の説明');
+  el.innerHTML=`<button class="sk" id="onbSk">スキップ</button><div class="vp"><div class="tr">${sl.map(([ic,h,t])=>`<section class="sl"><div class="ic ${ic==='app'?'app':''}">${ONB_IC[ic]}</div><h2>${h}</h2><div class="tx">${t}</div></section>`).join('')}</div></div><div class="ft"><div class="dots">${sl.map(()=>'<i></i>').join('')}</div><div class="bt"><button class="btn" id="onbPv">戻る</button><button class="btn p" id="onbNx">次へ</button></div></div>`;
+  document.body.appendChild(el);document.documentElement.style.overflow='hidden';
+  const tr=el.querySelector('.tr'),dots=el.querySelectorAll('.dots i'),pv=el.querySelector('#onbPv'),nx=el.querySelector('#onbNx');
+  const draw=()=>{tr.style.transform=`translateX(${-i*100}%)`;dots.forEach((d,k)=>d.classList.toggle('on',k===i));pv.style.visibility=i?'visible':'hidden';nx.textContent=i<n-1?'次へ':'はじめる'};
+  const close=()=>{lsSet('qsb-onb','1');lsSet('qsb-intro-ok','1');document.documentElement.style.overflow='';el.remove()};
+  pv.onclick=()=>{if(i>0){i--;draw()}};nx.onclick=()=>{if(i<n-1){i++;draw()}else close()};el.querySelector('#onbSk').onclick=close;
+  let sx=null,sy=0;el.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){if(dx<0&&i<n-1)i++;else if(dx>0&&i>0)i--;draw()}});
+  draw();
+}
+if(window.__STANDALONE__&&!lsGet('qsb-onb')&&lsGet('qsb-intro-ok')!=='1')setTimeout(showOnb,0);
+
+async function pullRefresh(){
+  let nv='';
+  try{const t=await fetch('/?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/<meta name="app-ver" content="([^"]+)"/);if(m&&curVer()&&m[1]!==curVer())nv=m[1]}catch(e){toast('通信できませんでした');return}
+  if(nv){if(S.edit){checkUpdate(true);return}location.replace(location.pathname+'?u='+nv+location.hash);return}
+  route();toast('最新の状態です');
+}
+(function(){
+  if(!window.__STANDALONE__||!('ontouchstart' in window)||!isAppMode())return;
+  const ind=document.createElement('div');ind.id='ptr';ind.setAttribute('aria-hidden','true');ind.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';document.body.appendChild(ind);
+  const TH=70;let y0=null,d=0,busy=false;
+  const set=(v,anim)=>{ind.style.transition=anim?'transform .25s,opacity .25s':'none';ind.style.transform=`translateY(${v-70}px)`;ind.style.opacity=v>0?Math.min(1,v/40):0};
+  addEventListener('touchstart',e=>{if(busy||window.scrollY>0||document.getElementById('onb')||document.getElementById('splash')||e.target.closest('input,textarea,select,[contenteditable]')){y0=null;return}y0=e.touches[0].clientY;d=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy<=0||window.scrollY>0){d=0;set(0);return}
+    d=Math.min(110,dy*0.5);if(e.cancelable)e.preventDefault();set(d);ind.classList.toggle('ready',d>=TH)},{passive:false});
+  addEventListener('touchend',async()=>{if(y0==null)return;y0=null;ind.classList.remove('ready');
+    if(d>=TH){busy=true;set(TH,true);ind.classList.add('spin');try{await pullRefresh()}finally{ind.classList.remove('spin');set(0,true);busy=false}}else set(0,true);d=0});
+})();
 function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.dataset.h)return;sp.dataset.h='1';const wait=Math.max(0,1200-performance.now());setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},wait)}
 setTimeout(hideSplash,5000);
 try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
@@ -597,7 +663,7 @@ function renderHome(){
     const ts=testsOf(s.id),n=ts.reduce((a,t)=>a+(t.questions||[]).length,0);
     if(s.prep)return `<button class="card" data-go="#s-${esc(s.id)}"><span class="mono" style="background:${esc(s.color||COLORS[0])}">${esc((s.name||'?')[0])}</span><b>${esc(s.name)}</b><span class="who">${esc(s.teacher)} 先生${s.term?' ・ '+esc(s.term):''}</span><span class="tag" style="align-self:flex-start">準備中</span></button>`;
     return `<button class="card" data-go="#s-${esc(s.id)}"><span class="mono" style="background:${esc(s.color||COLORS[0])}">${esc((s.name||'?')[0])}</span><b>${esc(s.name)}</b><span class="who tch">${esc(s.teacher)} 先生${s.term?' ・ '+esc(s.term):''}</span>${ne?`<span class="who nxt" style="display:flex;gap:8px;align-items:center">次のテスト ${esc(fmtEx(ne).split(' ')[0])} ${leftTag(ne)}</span>`:''}<span class="meta"><span>テスト ${ts.length}件</span><span>${n}問</span></span></button>`}).join('');
-  app.innerHTML=`${up.length?`<a class="exrow" href="#cal" style="text-decoration:none;margin-bottom:20px"><span class="t">次のテスト：${esc(up[0].s.name)} ${esc(up[0].e.title||'')}<small>${esc(fmtEx(up[0].e))}${up[0].e.room?' ・ '+esc(up[0].e.room):''} ／ カレンダーで全部見る →</small></span>${leftTag(up[0].e)}</a>`:''}${window.__STANDALONE__&&!lsGet('qsb-intro-ok')?`<div class="exbox" id="intro" style="margin-bottom:20px"><h4>はじめての方へ</h4><p style="margin:6px 0 0;line-height:1.8">・登録やログインは不要です。そのまま使えます。<br>・点数・やりかけ・メモは<b>この端末のこのブラウザだけ</b>に保存されます（ほかの端末とは共有されません）。<br>・テストの日程は予想です。正式な日程は授業・manabaで確認してください。<br>・問題の編集や削除をしても、変わるのは自分の端末の中だけです。<br>・iPhoneはSafariの共有ボタン→「ホーム画面に追加」でアプリのように使えます。</p><div class="row" style="margin-top:10px"><button class="btn" id="introOk">わかった</button></div></div>`:''}${todayHTML(up)}<h2>教科を選ぶ</h2><p class="lead hlead">テストが近い順に並んでいます。カードを開くと、その教科のテストで勉強できます。${nDone?`テストが終わった教科（${nDone}件）は<a href="#done">「終了」タブ</a>にあります。`:''}</p>
+  app.innerHTML=`${up.length?`<a class="exrow" href="#cal" style="text-decoration:none;margin-bottom:20px"><span class="t">次のテスト：${esc(up[0].s.name)} ${esc(up[0].e.title||'')}<small>${esc(fmtEx(up[0].e))}${up[0].e.room?' ・ '+esc(up[0].e.room):''} ／ カレンダーで全部見る →</small></span>${leftTag(up[0].e)}</a>`:''}${false?`<div class="exbox" id="intro" style="margin-bottom:20px"><h4>はじめての方へ</h4><p style="margin:6px 0 0;line-height:1.8">・登録やログインは不要です。そのまま使えます。<br>・点数・やりかけ・メモは<b>この端末のこのブラウザだけ</b>に保存されます（ほかの端末とは共有されません）。<br>・テストの日程は予想です。正式な日程は授業・manabaで確認してください。<br>・問題の編集や削除をしても、変わるのは自分の端末の中だけです。<br>・iPhoneはSafariの共有ボタン→「ホーム画面に追加」でアプリのように使えます。</p><div class="row" style="margin-top:10px"><button class="btn" id="introOk">わかった</button></div></div>`:''}${todayHTML(up)}<h2>教科を選ぶ</h2><p class="lead hlead">テストが近い順に並んでいます。カードを開くと、その教科のテストで勉強できます。${nDone?`テストが終わった教科（${nDone}件）は<a href="#done">「終了」タブ</a>にあります。`:''}</p>
   <div class="grid hgrid">${cards}<button class="card add" id="addS">＋ 教科を追加</button></div>`;
   const io=document.getElementById('introOk');if(io)io.onclick=()=>{lsSet('qsb-intro-ok','1');document.getElementById('intro')?.remove()};
   document.getElementById('addS').onclick=()=>{S.edit={kind:'subject',data:{name:'',teacher:'',term:'',color:COLORS[S.subjects.length%COLORS.length]}};render()};
