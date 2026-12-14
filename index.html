@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="c2f1c2f0da">
+<meta name="app-ver" content="91ec4417cb">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -333,7 +333,7 @@ function render(){
 }
 
 
-const autoNext=()=>lsGet('qsb-auto')!=='0';
+const autoNext=()=>lsGet('qsb-auto')==='1';
 function todayHTML(up){
   const seen=new Set(),rows=[];
   for(const {s,e} of up){if(seen.has(s.id)||s.prep)continue;seen.add(s.id);if(dayDiff(e)>7||rows.length>=3)continue;
@@ -496,8 +496,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.13.0';
+const APP_VERSION='1.13.1';
 const CHANGELOG=[
+ ['1.13.1','12/14','はじめは正解しても自動で次に進まないように'],
  ['1.13.0','12/14','三段論法の問題（大前提・小前提・結論を書いて自己採点）'],
  ['1.12.1','12/14','AIの出力に入る引用マークを自動で消す'],
  ['1.12.0','12/14','バージョン表示と更新履歴'],
