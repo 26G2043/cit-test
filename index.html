@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="22ad7c3f4d">
+<meta name="app-ver" content="c3e6dd533e">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -138,6 +138,7 @@ html[data-fs=s] main{font-size:15px}html[data-fs=s] .qtext{font-size:17px}html[d
 #onb .ft{display:flex;flex-direction:column;align-items:center;gap:16px}
 #onb .dots{display:flex;gap:8px}#onb .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#onb .dots i.on{background:var(--pri);width:20px;border-radius:4px}
 #onb .bt{display:flex;gap:12px;width:100%;max-width:420px}#onb .bt .btn{flex:1;min-height:52px;font-size:17px}
+.fspin{position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;border:2.5px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:ptrs .7s linear infinite}.fspin[hidden]{display:none}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:80;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:var(--pri);transform:translateY(-70px);opacity:0;pointer-events:none}
 #ptr svg{width:22px;height:22px;transition:transform .2s}#ptr.ready svg{transform:rotate(180deg)}
 #ptr.spin svg{animation:ptrs .8s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
@@ -381,7 +382,7 @@ function yomiAlts(t,ns){const out=new Set(),add=s=>s.split('|').forEach(x=>out.a
     if(L){const ss=YOMI[t.slice(i,i+L)].split('|').slice(0,3).map(ns);cs=cs.flatMap(c=>ss.map(x=>c+x)).slice(0,12);i+=L;used++}else{cs=cs.map(c=>c+t[i]);i++}}
   if(used)cs.forEach(c=>{if(c!==t)out.add(c)});out.delete(t);return [...out]}
 function renderFind(){
-  app.innerHTML=`<h2>検索</h2><p class="lead">用語を入れると、全教科のまとめ・問題・解説から探します。空白で区切ると、全部の言葉が入っているものを探します。少し違う言い方や、ひらがな（読み）でも探せます。</p><input type="search" id="fq" placeholder="例：婚外子 違憲、けんえつ、こゆうち" autocomplete="off" value="${esc(S.fq||'')}"><div id="fr" style="margin-top:16px"></div>`;
+  app.innerHTML=`<h2>検索</h2><p class="lead">用語を入れると、全教科のまとめ・問題・解説から探します。空白で区切ると、全部の言葉が入っているものを探します。少し違う言い方や、ひらがな（読み）でも探せます。</p><div style="position:relative"><input type="search" id="fq" placeholder="例：婚外子 違憲、けんえつ、こゆうち" autocomplete="off" value="${esc(S.fq||'')}" style="padding-right:48px"><span class="fspin" id="fsp" role="status" aria-label="検索中" hidden></span></div><div id="fr" style="margin-top:16px"></div>`;
   const q=document.getElementById('fq'),out=document.getElementById('fr');
   const ns=x=>nz(x).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
   const bg=s=>{const r=new Set();for(let i=0;i<s.length-1;i++){const b=s.slice(i,i+2);if(!/\s/.test(b))r.add(b)}return r};
@@ -394,8 +395,8 @@ function renderFind(){
     const a=Math.max(0,i-30),b=Math.min(s.length,i+90);marks.sort((x,y)=>x[0]-y[0]);let o='',c=a;
     for(const [p,l] of marks){if(p<c||p>=b)continue;o+=esc(s.slice(c,p))+'<mark>'+esc(s.slice(p,p+l))+'</mark>';c=p+l}
     return (a?'…':'')+o+esc(s.slice(c,b))+(b<s.length?'…':'')};
-  const run=()=>{S.fq=q.value;const raw=[...new Set(ns(q.value).split(/[\s　、,]+/).filter(Boolean))];if(!raw.length){out.innerHTML='';return}
-    if(!YOMI&&raw.some(isHira)){loadYomi().then(()=>{if(YOMI&&document.getElementById('fq')===q)run()})}
+  const run=()=>{S.fq=q.value;const raw=[...new Set(ns(q.value).split(/[\s　、,]+/).filter(Boolean))];if(!raw.length){out.innerHTML='';document.getElementById('fsp').hidden=true;return}
+    const sp=document.getElementById('fsp');if(!YOMI&&raw.some(isHira)){sp.hidden=false;loadYomi().then(()=>{if(document.getElementById('fq')!==q)return;if(YOMI)run();else sp.hidden=true})}else sp.hidden=true;
     const T=raw.map(t=>({t,a:YOMI&&isHira(t)?[t,...yomiAlts(t,ns)]:[t]})),terms=T.flatMap(x=>x.a);
     const hitA=(x,txt,set)=>{for(const a of x.a)if(txt.includes(a))return 2;return hit(x.t,txt,set)};
     const score=(_,s0)=>{const txt=ns(s0);const set=bg(txt);let s=0;for(const x of T){const h=hitA(x,txt,set);if(!h)return 0;s+=h}return s};
@@ -409,9 +410,9 @@ function renderFind(){
       hitsQ.push({t,x,txt:best,sc})})});
     const by=(a,b)=>b.sc-a.sc;hitsN.sort(by);hitsQ.sort(by);
     const near=h=>h.sc<full?'<span class="note" style="font-size:12px">（似ている）</span> ':'';
-    out.innerHTML=(hitsN.length||hitsQ.length)?`${hitsN.length?`<h3 style="margin-top:0">まとめ（${hitsN.length}）</h3>${hitsN.slice(0,30).map(h=>`<button class="hit" data-hn="${esc(h.n.id)}"><small>${esc(subj(h.n.subjectId).name)} ／ ${esc(h.n.title)}</small>${near(h)}${hl(h.L,terms)}</button>`).join('')}`:''}${hitsQ.length?`<h3>問題（${hitsQ.length}）</h3>${hitsQ.slice(0,50).map(h=>`<button class="hit" data-go="#t-${esc(h.t.id)}"><small>${esc(subj(h.t.subjectId).name)} ／ ${esc(h.t.title)}</small>${near(h)}${hl(h.txt,terms)}<br><span class="note">答え：${esc(ansText(h.x).slice(0,120))}</span></button>`).join('')}`:''}`:'<div class="empty">見つかりませんでした。言葉を短くするか、減らしてみてください。</div>';
+    out.innerHTML=(hitsN.length||hitsQ.length)?`${hitsN.length?`<h3 style="margin-top:0">まとめ（${hitsN.length}）</h3>${hitsN.slice(0,30).map(h=>`<button class="hit" data-hn="${esc(h.n.id)}"><small>${esc(subj(h.n.subjectId).name)} ／ ${esc(h.n.title)}</small>${near(h)}${hl(h.L,terms)}</button>`).join('')}`:''}${hitsQ.length?`<h3>問題（${hitsQ.length}）</h3>${hitsQ.slice(0,50).map(h=>`<button class="hit" data-go="#t-${esc(h.t.id)}"><small>${esc(subj(h.t.subjectId).name)} ／ ${esc(h.t.title)}</small>${near(h)}${hl(h.txt,terms)}<br><span class="note">答え：${esc(ansText(h.x).slice(0,120))}</span></button>`).join('')}`:''}`:!YOMI&&raw.some(isHira)?'<div class="empty">読みを調べています…</div>':'<div class="empty">見つかりませんでした。言葉を短くするか、減らしてみてください。</div>';
     out.querySelectorAll('[data-hn]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.hn);S.edit={kind:'noteview',data:n};render();window.scrollTo(0,0)})};
-  q.oninput=()=>{clearTimeout(q._h);q._h=setTimeout(run,200)};run();q.focus({preventScroll:true});
+  q.oninput=()=>{clearTimeout(q._h);if(q.value.trim())document.getElementById('fsp').hidden=false;q._h=setTimeout(run,200)};run();q.focus({preventScroll:true});
 }
 const b64e=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -544,8 +545,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.16.0';
+const APP_VERSION='1.16.1';
 const CHANGELOG=[
+ ['1.16.1','12/14','検索の待ち時間にスピナー'],
  ['1.16.0','12/14','検索：ひらがな（読み）で漢字の用語も探せる'],
  ['1.15.1','12/14','PDF作成にプログレスバー'],
  ['1.15.0','12/14','はじめての説明（スライド）、画面を下に引っぱって更新'],
