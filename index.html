@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="52370cc31d">
+<meta name="app-ver" content="22ad7c3f4d">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -370,14 +370,23 @@ function renderCombo(){
   document.getElementById('goC').onclick=()=>{const ids=ts.filter(t=>E.sel.has(t.id)).map(t=>t.id);S.edit=null;location.hash='#t-cmb_'+E.sid+'~'+ids.join('.')};
 }
 const nz=x=>String(x||'').normalize('NFKC').toLowerCase();
+const YOMI_V='703642dd';let YOMI=null,YOMIK=null,yomiP=null;
+const isHira=t=>t.length>=2&&/^[ぁ-んー]+$/.test(t);
+const loadYomi=()=>yomiP||(yomiP=fetch('yomi.json?v='+YOMI_V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{YOMI=d;YOMIK=Object.keys(d)}).catch(()=>{setTimeout(()=>yomiP=null,30000)}));
+function yomiAlts(t,ns){const out=new Set(),add=s=>s.split('|').forEach(x=>out.add(ns(x)));
+  if(YOMI[t])add(YOMI[t]);
+  if(t.length>=3){let c=0;for(const k of YOMIK){if(k!==t&&k.startsWith(t)){add(YOMI[k]);if(++c>30)break}}}
+  let cs=[''],i=0,used=0;
+  while(i<t.length){let L=0;for(let l=Math.min(14,t.length-i);l>=2;l--){if(YOMI[t.slice(i,i+l)]){L=l;break}}
+    if(L){const ss=YOMI[t.slice(i,i+L)].split('|').slice(0,3).map(ns);cs=cs.flatMap(c=>ss.map(x=>c+x)).slice(0,12);i+=L;used++}else{cs=cs.map(c=>c+t[i]);i++}}
+  if(used)cs.forEach(c=>{if(c!==t)out.add(c)});out.delete(t);return [...out]}
 function renderFind(){
-  app.innerHTML=`<h2>検索</h2><p class="lead">用語を入れると、全教科のまとめ・問題・解説から探します。空白で区切ると、全部の言葉が入っているものを探します。少し違う言い方でも、似ているものを出します。</p><input type="search" id="fq" placeholder="例：婚外子 違憲、公共福祉、固有値" autocomplete="off" value="${esc(S.fq||'')}"><div id="fr" style="margin-top:16px"></div>`;
+  app.innerHTML=`<h2>検索</h2><p class="lead">用語を入れると、全教科のまとめ・問題・解説から探します。空白で区切ると、全部の言葉が入っているものを探します。少し違う言い方や、ひらがな（読み）でも探せます。</p><input type="search" id="fq" placeholder="例：婚外子 違憲、けんえつ、こゆうち" autocomplete="off" value="${esc(S.fq||'')}"><div id="fr" style="margin-top:16px"></div>`;
   const q=document.getElementById('fq'),out=document.getElementById('fr');
   const ns=x=>nz(x).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
   const bg=s=>{const r=new Set();for(let i=0;i<s.length-1;i++){const b=s.slice(i,i+2);if(!/\s/.test(b))r.add(b)}return r};
   // 1語の当たり方：2=そのまま入っている 1=似ている 0=なし
   const hit=(term,txt,set)=>{if(txt.includes(term))return 2;const L=[...term].length;if(L<3)return 0;const B=[...bg(term)];if(!B.length)return 0;const m=B.filter(b=>set.has(b)).length/B.length;return m>=(L===3?0.5:0.6)?m:0};
-  const score=(terms,raw)=>{const txt=ns(raw);const set=bg(txt);let s=0;for(const t of terms){const h=hit(t,txt,set);if(!h)return 0;s+=h}return s};
   const where=(terms,s)=>{const t=ns(s);for(const k of terms){const i=t.indexOf(k);if(i>=0)return [i,k.length]}
     for(const k of terms){for(let j=0;j<k.length-1;j++){const i=t.indexOf(k.slice(j,j+2));if(i>=0)return [i,2]}}return [-1,0]};
   const hl=(s,terms)=>{s=String(s||'');const t=ns(s);let [i,len]=where(terms,s);if(i<0)return esc(s.slice(0,90));
@@ -385,14 +394,18 @@ function renderFind(){
     const a=Math.max(0,i-30),b=Math.min(s.length,i+90);marks.sort((x,y)=>x[0]-y[0]);let o='',c=a;
     for(const [p,l] of marks){if(p<c||p>=b)continue;o+=esc(s.slice(c,p))+'<mark>'+esc(s.slice(p,p+l))+'</mark>';c=p+l}
     return (a?'…':'')+o+esc(s.slice(c,b))+(b<s.length?'…':'')};
-  const run=()=>{S.fq=q.value;const terms=[...new Set(ns(q.value).split(/[\s　、,]+/).filter(Boolean))];if(!terms.length){out.innerHTML='';return}
-    const hitsN=[],hitsQ=[],full=terms.length*2;
+  const run=()=>{S.fq=q.value;const raw=[...new Set(ns(q.value).split(/[\s　、,]+/).filter(Boolean))];if(!raw.length){out.innerHTML='';return}
+    if(!YOMI&&raw.some(isHira)){loadYomi().then(()=>{if(YOMI&&document.getElementById('fq')===q)run()})}
+    const T=raw.map(t=>({t,a:YOMI&&isHira(t)?[t,...yomiAlts(t,ns)]:[t]})),terms=T.flatMap(x=>x.a);
+    const hitA=(x,txt,set)=>{for(const a of x.a)if(txt.includes(a))return 2;return hit(x.t,txt,set)};
+    const score=(_,s0)=>{const txt=ns(s0);const set=bg(txt);let s=0;for(const x of T){const h=hitA(x,txt,set);if(!h)return 0;s+=h}return s};
+    const hitsN=[],hitsQ=[],full=T.length*2;
     S.notes.forEach(n=>{if(!subj(n.subjectId))return;const sc=score(terms,(n.title||'')+'\n'+(n.body||''));if(!sc)return;
       const lines=String(n.body||'').split('\n').map(l=>l.replace(/^[#>!|\-=\s]+/,'').replace(/\*\*|==|::/g,' ').replace(/\|/g,' ／ ')).filter(l=>l.trim());
-      let best=n.title,bs=-1;lines.forEach(l=>{const t=ns(l),st=bg(t);const v=terms.reduce((a,k)=>a+hit(k,t,st),0);if(v>bs){bs=v;best=l}});
+      let best=n.title,bs=-1;lines.forEach(l=>{const t=ns(l),st=bg(t);const v=T.reduce((a,k)=>a+hitA(k,t,st),0);if(v>bs){bs=v;best=l}});
       hitsN.push({n,L:best,sc})});
     S.tests.forEach(t=>{if(!subj(t.subjectId))return;(t.questions||[]).forEach(x=>{const parts=[x.q,...(x.options||[]),x.model,x.major,x.minor,x.concl,x.exp].filter(Boolean);const sc=score(terms,parts.join('\n'));if(!sc)return;
-      let best=x.q,bs=-1;[x.q,x.exp,x.major,x.minor,x.concl].filter(Boolean).forEach(p=>{const tt=ns(p),st=bg(tt);const v=terms.reduce((a,k)=>a+hit(k,tt,st),0);if(v>bs){bs=v;best=p}});
+      let best=x.q,bs=-1;[x.q,x.exp,x.major,x.minor,x.concl].filter(Boolean).forEach(p=>{const tt=ns(p),st=bg(tt);const v=T.reduce((a,k)=>a+hitA(k,tt,st),0);if(v>bs){bs=v;best=p}});
       hitsQ.push({t,x,txt:best,sc})})});
     const by=(a,b)=>b.sc-a.sc;hitsN.sort(by);hitsQ.sort(by);
     const near=h=>h.sc<full?'<span class="note" style="font-size:12px">（似ている）</span> ':'';
@@ -531,8 +544,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.15.1';
+const APP_VERSION='1.16.0';
 const CHANGELOG=[
+ ['1.16.0','12/14','検索：ひらがな（読み）で漢字の用語も探せる'],
  ['1.15.1','12/14','PDF作成にプログレスバー'],
  ['1.15.0','12/14','はじめての説明（スライド）、画面を下に引っぱって更新'],
  ['1.14.0','12/14','検索：空白で言葉を並べて検索、少し違う言い方でもヒット'],
