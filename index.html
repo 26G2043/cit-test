@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="fa85266477">
+<meta name="app-ver" content="100f4b40b9">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -399,9 +399,10 @@ const okImg=u=>typeof u==='string'&&/^data:image\/(png|jpe?g|webp|gif);base64,/.
 const imgHTML=q=>okImg(q.img)?`<img class="qimg" src="${esc(q.img)}" alt="問題の図">`:'';
 function shrinkImg(file){return new Promise((ok,ng)=>{const fr=new FileReader();fr.onerror=ng;fr.onload=()=>{const im=new Image();im.onerror=ng;im.onload=()=>{const M=1000,k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};im.src=fr.result};fr.readAsDataURL(file)})}
 function parseLoose(s){s=String(s||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');const a=s.search(/[\[{]/);if(a>0)s=s.slice(a);const b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(b>=0)s=s.slice(0,b+1);return JSON.parse(s)}
-function normQs(arr){return (arr||[]).filter(x=>x&&x.q).map(x=>{const w=x.type==='written'||(!x.options&&x.model);const o={id:uid(),q:String(x.q),exp:String(x.exp||'')};if(okImg(x.img))o.img=x.img;
-  if(w)return{...o,type:'written',model:String(x.model||x.answer||''),exact:!!x.exact};
-  const opts=(x.options||[]).map(String).filter(Boolean);let a=x.answer;if(typeof a==='string'&&!/^\d+$/.test(a))a=opts.indexOf(a);a=+a;if(!(a>=0&&a<opts.length))a=0;return{...o,type:'mc',options:opts,answer:a}}).filter(q=>q.type==='written'?q.model:q.options.length>=2)}
+const cleanAI=t=>String(t||'').replace(/\[span_\d+\]\((?:start|end)_span\)/g,'').replace(/\[cite(?:_start|:[^\]]*)?\]/g,'').replace(/【\d+[^】]*】/g,'').replace(/\s+([。、])/g,'$1').trim();
+function normQs(arr){return (arr||[]).filter(x=>x&&x.q).map(x=>{const w=x.type==='written'||(!x.options&&x.model);const o={id:uid(),q:cleanAI(x.q),exp:cleanAI(x.exp)};if(okImg(x.img))o.img=x.img;
+  if(w)return{...o,type:'written',model:cleanAI(x.model||x.answer||''),exact:!!x.exact};
+  const opts=(x.options||[]).map(cleanAI).filter(Boolean);let a=x.answer;if(typeof a==='string'&&!/^\d+$/.test(a))a=opts.indexOf(a);a=+a;if(!(a>=0&&a<opts.length))a=0;return{...o,type:'mc',options:opts,answer:a}}).filter(q=>q.type==='written'?q.model:q.options.length>=2)}
 async function shareTest(t){const s=subj(t.subjectId);const code=await packCode({kind:'test',v:1,subject:{name:s?.name||'',teacher:s?.teacher||''},test:{title:t.title,group:t.group||'',note:t.note||'',questions:(t.questions||[]).map(({id,...q})=>q)}});
   const o=document.getElementById('shOut');if(o){o.style.display='';o.value=code;o.select()}
   if(navigator.share&&code.length<60000){try{await navigator.share({text:`小テスト勉強帳のテスト「${t.title}」です。アプリの「問題を取り込む」に貼り付けてください。\n${code}`});return}catch(e){}}
@@ -432,7 +433,9 @@ const AI_PROMPT=`あなたは大学の小テスト対策の問題を作るアシ
 - exp には、なぜその答えになるかを1〜2文で書く
 - 資料に書いていないことは問題にしない。数字・人名・年号は資料どおりに書く
 - 数式は LaTeX を使わず、普通の文字で書く（例：x²、√2、∫₀¹）
-- 計算問題は、答えを自分でもう一度計算して確かめてから出力する`;
+- 計算問題は、答えを自分でもう一度計算して確かめてから出力する
+- 出典や引用のしるし（[span_0]、[1]、【1†source】など）は書かない
+- フランス語などアクセント記号がある答えは、記号なしの書き方も別解に入れる（例："où / ou"）`;
 function renderAI(){
   app.innerHTML=`<p class="crumb"><a href="#me">マイページ</a></p><h2>AIで問題を作る</h2><p class="lead">ChatGPT・Gemini・Claude など、どのAIでも使えます。作った問題はこのアプリに取り込めます。</p>
   <h3>やり方</h3><ol class="steps"><li>下の「作り方の説明（プロンプト）」をコピーする</li><li>AIのチャットに貼り付けて、授業のスライド・PDF・板書の写真を一緒に送る</li><li>AIが出した答え（{ から始まる文）を全部コピーする</li><li><a href="#add">「問題を取り込む」</a>に貼り付けて「確認する」→「追加する」</li></ol>
@@ -479,7 +482,7 @@ function renderMe(){
    ${window.__STANDALONE__?`<div><h4>はじめての方へ</h4><button class="btn" id="meIntro">説明をもう一度表示する</button></div>`:''}
   </div>
   <h3>問題を増やす</h3><div class="row"><a class="btn p" href="#ai">AIで問題を作る方法</a><a class="btn" href="#add">問題を取り込む（コード・AIの出力）</a></div>
-  <h3>記録</h3><div class="row"><a class="btn" href="#move">記録の引き継ぎ（ほかの端末へ）</a>${window.__STANDALONE__?'':'<button class="btn ghost" id="expW">公開用ファイルを書き出す（Vercel用）</button>'}</div>${curVer()?`<p class="note" style="margin-top:28px">アプリの版：${esc(curVer())}（12/14 更新テスト）</p>`:''}`;
+  <h3>記録</h3><div class="row"><a class="btn" href="#move">記録の引き継ぎ（ほかの端末へ）</a>${window.__STANDALONE__?'':'<button class="btn ghost" id="expW">公開用ファイルを書き出す（Vercel用）</button>'}</div><h3>バージョン</h3><p style="margin:0;font-size:22px;font-weight:700;letter-spacing:.02em">Ver.${APP_VERSION}</p><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--pri);min-height:36px">更新履歴</summary><ul style="margin:6px 0 0;padding-left:1.2em">${CHANGELOG.map(([v,d,t])=>`<li><b>Ver.${v}</b> <span class="note">${d}</span><br>${esc(t)}</li>`).join('')}</ul></details>`;
   const n=document.getElementById('nick');n.oninput=()=>lsSet('qsb-name',n.value.trim());
   app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{lsSet('qsb-theme',b.dataset.th);applyTheme();renderMe()});
   app.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{lsSet('qsb-fs',b.dataset.fs);applyFs();renderMe()});
@@ -488,6 +491,18 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
+const APP_VERSION='1.12.1';
+const CHANGELOG=[
+ ['1.12.1','12/14','AIの出力に入る引用マークを自動で消す'],
+ ['1.12.0','12/14','バージョン表示と更新履歴'],
+ ['1.11.1','12/14','起動画面を約1秒に'],
+ ['1.11.0','12/14','起動画面・更新のバッジ'],
+ ['1.10.0','12/14','自動アップデート・アプリの版の確認'],
+ ['1.9.0','12/14','マイページ（設定・文字の大きさ・ニックネーム）、スマホのホームを短く'],
+ ['1.8.0','12/14','問題に図、テストの共有コード、AIで問題を作って取り込む、ダークモード切替'],
+ ['1.7.0','12/14','問題数を選ぶ、まとめテスト、検索、今日やること、記録の引き継ぎ、問題の報告'],
+ ['1.6.0','12/14','勉強資料PDFに小テストの問題を入れる、PDFの見切れを修正'],
+];
 const curVer=()=>document.querySelector('meta[name=app-ver]')?.content||'';
 async function checkUpdate(force){
   if(!window.__STANDALONE__||!curVer()||!navigator.onLine)return;
@@ -501,7 +516,7 @@ async function checkUpdate(force){
   }catch(e){}
 }
 if(window.__STANDALONE__){
-  if(/[?&]u=/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('最新版に更新しました'),1200)}
+  if(/[?&]u=/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('Ver.'+APP_VERSION+' に更新しました'),1200)}
   setTimeout(()=>checkUpdate(),4000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
   setInterval(()=>checkUpdate(),30*60*1000);
