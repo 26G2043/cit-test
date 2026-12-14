@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="91ec4417cb">
+<meta name="app-ver" content="23d4d43ce0">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -354,14 +354,32 @@ function renderCombo(){
 }
 const nz=x=>String(x||'').normalize('NFKC').toLowerCase();
 function renderFind(){
-  app.innerHTML=`<h2>検索</h2><p class="lead">用語を入れると、全教科のまとめ・問題・解説から探します。</p><input type="search" id="fq" placeholder="例：TTL、危殆化、固有値" autocomplete="off" value="${esc(S.fq||'')}"><div id="fr" style="margin-top:16px"></div>`;
+  app.innerHTML=`<h2>検索</h2><p class="lead">用語を入れると、全教科のまとめ・問題・解説から探します。空白で区切ると、全部の言葉が入っているものを探します。少し違う言い方でも、似ているものを出します。</p><input type="search" id="fq" placeholder="例：婚外子 違憲、公共福祉、固有値" autocomplete="off" value="${esc(S.fq||'')}"><div id="fr" style="margin-top:16px"></div>`;
   const q=document.getElementById('fq'),out=document.getElementById('fr');
-  const hl=(t,k)=>{const s=String(t);const i=nz(s).indexOf(k);if(i<0)return esc(s.slice(0,90));const a=Math.max(0,i-30);return (a?'…':'')+esc(s.slice(a,i))+'<mark>'+esc(s.slice(i,i+k.length))+'</mark>'+esc(s.slice(i+k.length,i+k.length+60))+'…'};
-  const run=()=>{S.fq=q.value;const k=nz(q.value.trim());if(!k){out.innerHTML='';return}
-    const hitsN=[],hitsQ=[];
-    S.notes.forEach(n=>{if(!subj(n.subjectId))return;const lines=String(n.body||'').split('\n');const L=lines.find(l=>nz(l).includes(k));if(nz(n.title).includes(k)||L)hitsN.push({n,L:(L||n.title).replace(/^[#>!|\-=\s]+/,'').replace(/\*\*|==/g,'')})});
-    S.tests.forEach(t=>{if(!subj(t.subjectId))return;(t.questions||[]).forEach(x=>{const txt=[x.q,...(x.options||[]),x.model,x.exp].join(' ');if(nz(txt).includes(k))hitsQ.push({t,x,txt:[x.q,x.exp].find(v=>nz(v).includes(k))||ansText(x)})})});
-    out.innerHTML=(hitsN.length||hitsQ.length)?`${hitsN.length?`<h3 style="margin-top:0">まとめ（${hitsN.length}）</h3>${hitsN.slice(0,30).map((h,i)=>`<button class="hit" data-hn="${esc(h.n.id)}"><small>${esc(subj(h.n.subjectId).name)} ／ ${esc(h.n.title)}</small>${hl(h.L,k)}</button>`).join('')}`:''}${hitsQ.length?`<h3>問題（${hitsQ.length}）</h3>${hitsQ.slice(0,50).map(h=>`<button class="hit" data-go="#t-${esc(h.t.id)}"><small>${esc(subj(h.t.subjectId).name)} ／ ${esc(h.t.title)}</small>${hl(h.txt,k)}<br><span class="note">答え：${esc(ansText(h.x))}</span></button>`).join('')}`:''}`:'<div class="empty">見つかりませんでした。</div>';
+  const ns=x=>nz(x).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+  const bg=s=>{const r=new Set();for(let i=0;i<s.length-1;i++){const b=s.slice(i,i+2);if(!/\s/.test(b))r.add(b)}return r};
+  // 1語の当たり方：2=そのまま入っている 1=似ている 0=なし
+  const hit=(term,txt,set)=>{if(txt.includes(term))return 2;const L=[...term].length;if(L<3)return 0;const B=[...bg(term)];if(!B.length)return 0;const m=B.filter(b=>set.has(b)).length/B.length;return m>=(L===3?0.5:0.6)?m:0};
+  const score=(terms,raw)=>{const txt=ns(raw);const set=bg(txt);let s=0;for(const t of terms){const h=hit(t,txt,set);if(!h)return 0;s+=h}return s};
+  const where=(terms,s)=>{const t=ns(s);for(const k of terms){const i=t.indexOf(k);if(i>=0)return [i,k.length]}
+    for(const k of terms){for(let j=0;j<k.length-1;j++){const i=t.indexOf(k.slice(j,j+2));if(i>=0)return [i,2]}}return [-1,0]};
+  const hl=(s,terms)=>{s=String(s||'');const t=ns(s);let [i,len]=where(terms,s);if(i<0)return esc(s.slice(0,90));
+    const marks=[];terms.forEach(k=>{let p=t.indexOf(k);if(p>=0)marks.push([p,k.length])});if(!marks.length)marks.push([i,len]);
+    const a=Math.max(0,i-30),b=Math.min(s.length,i+90);marks.sort((x,y)=>x[0]-y[0]);let o='',c=a;
+    for(const [p,l] of marks){if(p<c||p>=b)continue;o+=esc(s.slice(c,p))+'<mark>'+esc(s.slice(p,p+l))+'</mark>';c=p+l}
+    return (a?'…':'')+o+esc(s.slice(c,b))+(b<s.length?'…':'')};
+  const run=()=>{S.fq=q.value;const terms=[...new Set(ns(q.value).split(/[\s　、,]+/).filter(Boolean))];if(!terms.length){out.innerHTML='';return}
+    const hitsN=[],hitsQ=[],full=terms.length*2;
+    S.notes.forEach(n=>{if(!subj(n.subjectId))return;const sc=score(terms,(n.title||'')+'\n'+(n.body||''));if(!sc)return;
+      const lines=String(n.body||'').split('\n').map(l=>l.replace(/^[#>!|\-=\s]+/,'').replace(/\*\*|==|::/g,' ').replace(/\|/g,' ／ ')).filter(l=>l.trim());
+      let best=n.title,bs=-1;lines.forEach(l=>{const t=ns(l),st=bg(t);const v=terms.reduce((a,k)=>a+hit(k,t,st),0);if(v>bs){bs=v;best=l}});
+      hitsN.push({n,L:best,sc})});
+    S.tests.forEach(t=>{if(!subj(t.subjectId))return;(t.questions||[]).forEach(x=>{const parts=[x.q,...(x.options||[]),x.model,x.major,x.minor,x.concl,x.exp].filter(Boolean);const sc=score(terms,parts.join('\n'));if(!sc)return;
+      let best=x.q,bs=-1;[x.q,x.exp,x.major,x.minor,x.concl].filter(Boolean).forEach(p=>{const tt=ns(p),st=bg(tt);const v=terms.reduce((a,k)=>a+hit(k,tt,st),0);if(v>bs){bs=v;best=p}});
+      hitsQ.push({t,x,txt:best,sc})})});
+    const by=(a,b)=>b.sc-a.sc;hitsN.sort(by);hitsQ.sort(by);
+    const near=h=>h.sc<full?'<span class="note" style="font-size:12px">（似ている）</span> ':'';
+    out.innerHTML=(hitsN.length||hitsQ.length)?`${hitsN.length?`<h3 style="margin-top:0">まとめ（${hitsN.length}）</h3>${hitsN.slice(0,30).map(h=>`<button class="hit" data-hn="${esc(h.n.id)}"><small>${esc(subj(h.n.subjectId).name)} ／ ${esc(h.n.title)}</small>${near(h)}${hl(h.L,terms)}</button>`).join('')}`:''}${hitsQ.length?`<h3>問題（${hitsQ.length}）</h3>${hitsQ.slice(0,50).map(h=>`<button class="hit" data-go="#t-${esc(h.t.id)}"><small>${esc(subj(h.t.subjectId).name)} ／ ${esc(h.t.title)}</small>${near(h)}${hl(h.txt,terms)}<br><span class="note">答え：${esc(ansText(h.x).slice(0,120))}</span></button>`).join('')}`:''}`:'<div class="empty">見つかりませんでした。言葉を短くするか、減らしてみてください。</div>';
     out.querySelectorAll('[data-hn]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.hn);S.edit={kind:'noteview',data:n};render();window.scrollTo(0,0)})};
   q.oninput=()=>{clearTimeout(q._h);q._h=setTimeout(run,200)};run();q.focus({preventScroll:true});
 }
@@ -496,8 +514,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.13.1';
+const APP_VERSION='1.14.0';
 const CHANGELOG=[
+ ['1.14.0','12/14','検索：空白で言葉を並べて検索、少し違う言い方でもヒット'],
  ['1.13.1','12/14','はじめは正解しても自動で次に進まないように'],
  ['1.13.0','12/14','三段論法の問題（大前提・小前提・結論を書いて自己採点）'],
  ['1.12.1','12/14','AIの出力に入る引用マークを自動で消す'],
