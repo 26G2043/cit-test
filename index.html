@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="9c556f7145">
+<meta name="app-ver" content="fa85266477">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -507,7 +507,7 @@ if(window.__STANDALONE__){
   setInterval(()=>checkUpdate(),30*60*1000);
 }
 
-function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.dataset.h)return;sp.dataset.h='1';const wait=Math.max(0,700-performance.now());setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},wait)}
+function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.dataset.h)return;sp.dataset.h='1';const wait=Math.max(0,1200-performance.now());setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},wait)}
 setTimeout(hideSplash,5000);
 try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
 
