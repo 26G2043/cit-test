@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="d5c280e44f">
+<meta name="app-ver" content="fa475b4598">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -328,6 +328,7 @@ h3{margin:22px 0 8px}.lead{margin:0 0 16px}h2{margin:0 0 3px}
 @media (hover:none){.btn:hover{background:var(--pri-soft)}.grid>.card:hover,.exlist>.exrow:hover,.list>.item:hover,.opts>.opt:hover:not(:disabled){background-color:var(--bg)}.opts>.opt.ok:hover{background-color:var(--ok-soft)}.opts>.opt.ng:hover{background-color:var(--ng-soft)}}
 .hd{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr)}.hd h1{max-width:100%}
 :root[data-app-theme=light]{color-scheme:light}:root[data-app-theme=dark]{color-scheme:dark}
+.kbh{display:none;align-self:center;font-size:13px;color:var(--mute)}@media (hover:hover) and (pointer:fine){.kbh{display:block}}
 </style>
 <dialog id="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="dlgNo">キャンセル</button><button class="btn d" id="dlgYes">削除する</button></div></dialog>
 <div class="toast" id="toast"></div>
@@ -690,12 +691,12 @@ applyFs();
 
 function badgeCount(){const up=S.subjects.flatMap(s=>exOf(s).filter(e=>exEnd(e)>new Date()).map(e=>({s,e}))).sort((a,b)=>exDate(a.e)-exDate(b.e));const seen=new Set();let rows=0,n=0;
   for(const {s,e} of up){if(seen.has(s.id)||s.prep)continue;seen.add(s.id);if(dayDiff(e)>7||rows>=3)continue;rows++;const w=weakest(s.id),wt=test('wrg_'+s.id);if(w.un.length||(wt&&(wt.questions||[]).length))n++}return n}
-let badgeT=0;function updBadge(){clearTimeout(badgeT);badgeT=setTimeout(()=>{try{if(!navigator.setAppBadge||!S.loaded||!S.subjects.length)return;const n=badgeCount();(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}},400)}
+let badgeT=0;function updBadge(){clearTimeout(badgeT);badgeT=setTimeout(()=>{try{if(!navigator.setAppBadge)return;if(lsGet('qsb-badge')==='0'){navigator.clearAppBadge().catch(()=>{});return}if(!S.loaded||!S.subjects.length)return;const n=badgeCount();(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}},400)}
 function badgeHTML(){
   const ok=!!navigator.setAppBadge&&'Notification' in window;
   if(!ok)return `<div><h4>アイコンの数字</h4><p class="note" style="margin:0">iPhoneでホーム画面に追加したアプリ（${window.__STANDALONE__?'このサイトを「ホーム画面に追加」して開く':'友だち用のサイト'}）で使えます。「今日やること」の件数をアイコンに表示します。</p></div>`;
   const p=Notification.permission;
-  if(p==='granted')return `<div><h4>アイコンの数字</h4><p style="margin:0">オン：「今日やること」の件数（今は <b>${badgeCount()}件</b>）をアイコンに表示しています。</p><p class="note" style="margin:4px 0 0">出ないときは、iPhoneの「設定」→「通知」→「勉強帳」で「バッジ」をオンにしてください。</p></div>`;
+  if(p==='granted'){const on=lsGet('qsb-badge')!=='0';return `<div><h4>アイコンの数字</h4><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="meBadgeOn" ${on?'checked':''} style="width:22px;height:22px">「今日やること」の件数をアイコンに出す</label><p class="note" style="margin:6px 0 0">${on?`今は <b>${badgeCount()}件</b> と表示しています。出ないときは、iPhoneの「設定」→「通知」→「勉強帳」で「バッジ」をオンにしてください。`:'オフにしています。アイコンには数字を出しません。'}</p></div>`}
   if(p==='denied')return `<div><h4>アイコンの数字</h4><p class="note" style="margin:0">通知がオフになっています。iPhoneの「設定」→「通知」→「勉強帳」で「通知を許可」と「バッジ」をオンにすると表示されます。</p></div>`;
   return `<div><h4>アイコンの数字</h4><p class="note" style="margin:0 0 8px">「今日やること」の件数をアイコンに表示します。押すと通知の許可を聞かれるので「許可」を選んでください（通知が届くことはありません）。</p><button class="btn" id="meBadge">アイコンに数字を出す</button></div>`;
 }
@@ -719,13 +720,15 @@ function renderMe(){
   app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{lsSet('qsb-theme',b.dataset.th);applyTheme();renderMe()});
   app.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{lsSet('qsb-fs',b.dataset.fs);applyFs();renderMe()});
   document.getElementById('meAuto').onchange=e=>lsSet('qsb-auto',e.target.checked?'1':'0');
-  const mb=document.getElementById('meBadge');if(mb)mb.onclick=async()=>{try{const r=await Notification.requestPermission();if(r==='granted'){updBadge();toast('アイコンに数字を出します')}else toast('通知が許可されませんでした')}catch(e){toast('この端末では使えません')}renderMe()};
+  const mb=document.getElementById('meBadge');if(mb)mb.onclick=async()=>{try{const r=await Notification.requestPermission();if(r==='granted'){lsSet('qsb-badge','1');updBadge();toast('アイコンに数字を出します')}else toast('通知が許可されませんでした')}catch(e){toast('この端末では使えません')}renderMe()};
+  const mo=document.getElementById('meBadgeOn');if(mo)mo.onchange=()=>{lsSet('qsb-badge',mo.checked?'1':'0');updBadge();toast(mo.checked?'アイコンに数字を出します':'アイコンの数字を消しました');renderMe()};
   const mi=document.getElementById('meIntro');if(mi)mi.onclick=()=>showOnb();
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.23.1';
+const APP_VERSION='1.24.0';
 const CHANGELOG=[
+ ['1.24.0','12/15','パソコンのキー操作（1〜4で選ぶ、Enter・→で次へ、Escでやめる、スペースでめくる）。アイコンの数字をマイページでオン・オフできる'],
  ['1.23.1','12/15','ニックネームの入力例を変更'],
  ['1.23.0','12/15','アイコンに「今日やること」の件数を表示（マイページでオン。ホーム画面に追加したアプリのみ）'],
  ['1.22.1','12/15','ホームの「次のテスト」をなくした。ライトモードが選べない問題を修正'],
@@ -1081,7 +1084,7 @@ function renderRun(){
   const head=`<p class="crumb"><a href="#t-${esc(R.tid)}" id="quit">やめる</a> ／ ${esc(t.title)}</p><div class="qhead"><span>${R.mode==='flash'?'フラッシュカード':R.mode==='wrong'?'解き直し':'クイズ'}</span><span>${R.i+1} / ${n}</span></div><div class="prog"><i style="width:${(R.i+1)/n*100}%"></i></div>`;
   if(R.mode==='flash'){
     app.innerHTML=head+`<button class="flash ${R.flip?'back':''}" id="fc"><small>${R.flip?'答え':'問題（タップでめくる）'}</small>${R.flip?'':imgHTML(q)}<span class="big">${esc(R.flip?ansText(q):q.q)}</span>${R.flip&&q.exp?`<p class="note" style="margin:14px 0 0;white-space:pre-wrap">${esc(q.exp)}</p>`:''}</button>
-    ${repHTML()}<div class="nav runnav"><button class="btn" id="pv" ${R.i?'':'disabled'}>← 前へ</button><button class="btn p" id="nx">${R.i<n-1?'次へ →':'おわる'}</button></div>`;
+    ${repHTML()}<p class="kbh" style="margin:10px 0 0">スペースでめくる／← →で前後／Escでやめる</p><div class="nav runnav"><button class="btn" id="pv" ${R.i?'':'disabled'}>← 前へ</button><button class="btn p" id="nx">${R.i<n-1?'次へ →':'おわる'}</button></div>`;
     bindRep(t,q);document.getElementById('fc').onclick=()=>{R.flip=!R.flip;renderRun()};
     document.getElementById('pv').onclick=()=>{R.i--;R.flip=false;renderRun()};
     document.getElementById('nx').onclick=()=>{if(R.i<n-1){R.i++;R.flip=false;renderRun()}else location.hash='#t-'+R.tid};
@@ -1109,7 +1112,7 @@ function renderRun(){
     if(a)body+=`<div class="fb ${a.ok?'ok':'ng'}"><strong>${a.ok?'○ 正解':'× 不正解　正解は「'+esc(q.options[q.answer])+'」'}</strong>${esc(q.exp||'')}</div>`;
   }
   const canNext=a&&!a.pending;
-  app.innerHTML=head+`<p class="qtext">${esc(q.q)}</p>${imgHTML(q)}${body}${repHTML()}<div class="nav runnav"><span></span><button class="btn p" id="nx" ${canNext?'':'disabled'}>${R.i<n-1?'次の問題 →':'結果を見る'}</button></div>`;
+  app.innerHTML=head+`<p class="qtext">${esc(q.q)}</p>${imgHTML(q)}${body}${repHTML()}<div class="nav runnav"><span class="kbh">${q.type==='syl'?(a&&a.pending?'1・2・3で採点':''):q.type==='written'?'Enterで答え合わせ・次へ':'1〜'+((q.options||[]).length)+'で選ぶ'}${q.type==='syl'&&!(a&&a.pending)?'':'／'}Enter・→で次へ／Escでやめる</span><button class="btn p" id="nx" ${canNext?'':'disabled'}>${R.i<n-1?'次の問題 →':'結果を見る'}</button></div>`;
   bindRep(t,q);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;R.ans[q.id]={pick:k,ok:k===q.answer};saveProg();renderRun();if(k===q.answer&&autoNext()&&R.i<n-1){const at=R.i;setTimeout(()=>{if(S.run===R&&R.i===at&&!R.done){R.i++;saveProg();renderRun();window.scrollTo(0,0)}},800)}else{const nx=document.getElementById('nx');if(nx)nx.scrollIntoView({block:'nearest'})}});
   const wa=document.getElementById('wa');
@@ -1319,6 +1322,19 @@ function renderEdit(){
 app.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(location.hash===g.dataset.go)route();else location.hash=g.dataset.go;return}const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});
 document.querySelector('header')?.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});
 addEventListener('hashchange',route);
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||!S.run||S.run.done)return;
+  const el=e.target,tag=(el&&el.tagName)||'';if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)||(el&&el.isContentEditable))return;
+  if(document.querySelector('dialog[open]'))return;
+  const onBtn=/^(BUTTON|A|SUMMARY)$/.test(tag),k=e.key,$=id=>document.getElementById(id),hit=b=>{if(b&&!b.disabled){e.preventDefault();b.click();return true}return false};
+  if(k==='Escape'){hit($('quit'));return}
+  if(S.run.mode==='flash'){
+    if((k===' '||k==='Enter')&&!onBtn){hit($('fc'));return}
+    if(k==='ArrowRight'){hit($('nx'));return}if(k==='ArrowLeft'){hit($('pv'));return}return}
+  if(/^[1-9]$/.test(k)){const n=+k;if(hit(app.querySelector('.opt[data-k="'+(n-1)+'"]')))return;const gm={1:'o',2:'m',3:'x'}[n];if(gm)hit(app.querySelector('[data-g="'+gm+'"]'));return}
+  if((k==='Enter'&&!onBtn)||k==='ArrowRight'){hit($('nx'));return}
+});
+
 const NAV={key:null,d:0};
 const TABN={home:'小テスト勉強帳',cal:'カレンダー',done:'完了済み',find:'検索',me:'マイページ',move:'記録の引き継ぎ',ai:'AIで問題を作る',add:'問題の取り込み'};
 function chrome(){
