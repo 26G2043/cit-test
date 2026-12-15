@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="ed4140db08">
+<meta name="app-ver" content="60398585fc">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -808,7 +808,7 @@ function renderMe(){
 
 const APP_VERSION='1.28.0';
 const CHANGELOG=[
- ['1.28.0','12/15','iPhoneで下までスクロールするとタブが上にずれる問題を修正。文字を入力している間は下のタブを隠す。届いた問題を「みんなに公開」すると友だちのアプリにも入る。新しく問題が届くと管理者のマイページに赤い印'],
+ ['1.28.0','12/15','iPhoneで下までスクロールするとタブが上にずれる問題を修正。キーボードが出ている間は下のタブを隠す（検索を開いたときにタブが消える問題を修正）。届いた問題を「みんなに公開」すると友だちのアプリにも入る。新しく問題が届くと管理者のマイページに赤い印'],
  ['1.27.1','12/15','ホーム画面のアプリでも管理者ログインできるように（Googleの画面に移って戻る方式）'],
  ['1.27.0','12/15','作った問題を「管理者に送る」を選んで送れる。管理者は届いた問題を見て取り込める'],
  ['1.26.0','12/15','パソコン（幅1200px以上）：左に教科の一覧を出したまま、右で中身を見られる2列表示'],
@@ -1408,10 +1408,10 @@ function renderEdit(){
 app.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(location.hash===g.dataset.go)route();else location.hash=g.dataset.go;return}const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});
 document.querySelector('header')?.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route()}});
 addEventListener('hashchange',route);
-(()=>{const isTxt=el=>el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|button|submit|range|color|file)$/.test(el.type||''))||el&&el.isContentEditable;
-  document.addEventListener('focusin',e=>{if(isTxt(e.target))document.body.classList.add('kb')});
-  document.addEventListener('focusout',()=>{setTimeout(()=>{if(!isTxt(document.activeElement)){document.body.classList.remove('kb');const y=window.scrollY;window.scrollTo(window.scrollX,y+1);window.scrollTo(window.scrollX,y)}},120)});
-  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!isTxt(document.activeElement))document.body.classList.remove('kb')});
+(()=>{const isTxt=el=>el&&((/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|button|submit|range|color|file)$/.test(el.type||''))||el.isContentEditable);
+  const vv=window.visualViewport;
+  const upd=()=>{const open=!!vv&&isTxt(document.activeElement)&&vv.height<window.innerHeight-120;const was=document.body.classList.contains('kb');document.body.classList.toggle('kb',open);if(was&&!open){const y=window.scrollY;window.scrollTo(window.scrollX,y+1);window.scrollTo(window.scrollX,y)}};
+  if(vv){vv.addEventListener('resize',upd);document.addEventListener('focusout',()=>setTimeout(upd,150));document.addEventListener('focusin',()=>setTimeout(upd,350))}
 })();
 
 function sideList(){const h=location.hash.slice(1),sl=document.getElementById('slist');if(!sl)return;
