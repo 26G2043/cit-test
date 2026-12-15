@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="3f10984fc1">
+<meta name="app-ver" content="d5c280e44f">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -457,6 +457,7 @@ function render(){
   if(S.run)return renderRun();
   const h=location.hash.slice(1);
   document.getElementById('tabH')?.classList.toggle('on',h!=='cal'&&h!=='done'&&h!=='find'&&!['me','move','ai','add'].includes(h));document.getElementById('tabC')?.classList.toggle('on',h==='cal');document.getElementById('tabD')?.classList.toggle('on',h==='done');document.getElementById('tabF')?.classList.toggle('on',h==='find');document.getElementById('me')?.classList.toggle('on',['me','move','ai','add'].includes(h));
+  updBadge();
   if(h.startsWith('s-')&&subj(h.slice(2)))return renderSubject(h.slice(2));
   if(h==='cal')return renderCal();
   if(h==='done')return renderDone();
@@ -686,15 +687,29 @@ document.getElementById('thm')?.addEventListener('click',()=>{const order=['auto
 
 function applyFs(){const v=lsGet('qsb-fs')||'m';if(v==='m')delete document.documentElement.dataset.fs;else document.documentElement.dataset.fs=v}
 applyFs();
+
+function badgeCount(){const up=S.subjects.flatMap(s=>exOf(s).filter(e=>exEnd(e)>new Date()).map(e=>({s,e}))).sort((a,b)=>exDate(a.e)-exDate(b.e));const seen=new Set();let rows=0,n=0;
+  for(const {s,e} of up){if(seen.has(s.id)||s.prep)continue;seen.add(s.id);if(dayDiff(e)>7||rows>=3)continue;rows++;const w=weakest(s.id),wt=test('wrg_'+s.id);if(w.un.length||(wt&&(wt.questions||[]).length))n++}return n}
+let badgeT=0;function updBadge(){clearTimeout(badgeT);badgeT=setTimeout(()=>{try{if(!navigator.setAppBadge||!S.loaded||!S.subjects.length)return;const n=badgeCount();(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}},400)}
+function badgeHTML(){
+  const ok=!!navigator.setAppBadge&&'Notification' in window;
+  if(!ok)return `<div><h4>アイコンの数字</h4><p class="note" style="margin:0">iPhoneでホーム画面に追加したアプリ（${window.__STANDALONE__?'このサイトを「ホーム画面に追加」して開く':'友だち用のサイト'}）で使えます。「今日やること」の件数をアイコンに表示します。</p></div>`;
+  const p=Notification.permission;
+  if(p==='granted')return `<div><h4>アイコンの数字</h4><p style="margin:0">オン：「今日やること」の件数（今は <b>${badgeCount()}件</b>）をアイコンに表示しています。</p><p class="note" style="margin:4px 0 0">出ないときは、iPhoneの「設定」→「通知」→「勉強帳」で「バッジ」をオンにしてください。</p></div>`;
+  if(p==='denied')return `<div><h4>アイコンの数字</h4><p class="note" style="margin:0">通知がオフになっています。iPhoneの「設定」→「通知」→「勉強帳」で「通知を許可」と「バッジ」をオンにすると表示されます。</p></div>`;
+  return `<div><h4>アイコンの数字</h4><p class="note" style="margin:0 0 8px">「今日やること」の件数をアイコンに表示します。押すと通知の許可を聞かれるので「許可」を選んでください（通知が届くことはありません）。</p><button class="btn" id="meBadge">アイコンに数字を出す</button></div>`;
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')updBadge()});
 function renderMe(){
   const nk=lsGet('qsb-name')||'',th=lsGet('qsb-theme')||'auto',fs=lsGet('qsb-fs')||'m',au=autoNext();
   const nTest=Object.values(S.res).reduce((a,r)=>a+((r.attempts||[]).length),0),nQ=Object.values(S.res).reduce((a,r)=>a+(r.attempts||[]).reduce((b,x)=>b+(x.total||0),0),0);
   const ch=(id,cur,arr)=>`<div class="chips">${arr.map(([v,l])=>`<button class="chip ${cur===v?'on':''}" data-${id}="${v}">${l}</button>`).join('')}</div>`;
   app.innerHTML=`<h2>${nk?esc(nk)+'さんの':''}マイページ</h2><p class="lead">これまでに ${nTest}回 テストを解きました（のべ ${nQ}問）。</p>
   <h3>設定</h3><div class="set">
-   <div><h4>ニックネーム</h4><input type="text" id="nick" value="${esc(nk)}" placeholder="例：ゆうと" maxlength="20"><p class="note" style="margin:6px 0 0">ホームの「今日やること」などに表示されます（この端末だけ）。</p></div>
+   <div><h4>ニックネーム</h4><input type="text" id="nick" value="${esc(nk)}" placeholder="例：たろう" maxlength="20"><p class="note" style="margin:6px 0 0">ホームの「今日やること」などに表示されます（この端末だけ）。</p></div>
    <div><h4>表示の明るさ</h4>${ch('th',th,[['auto','端末に合わせる'],['light','ライト'],['dark','ダーク']])}</div>
    <div><h4>文字の大きさ</h4>${ch('fs',fs,[['s','小'],['m','中'],['l','大']])}</div>
+   ${badgeHTML()}
    <div><h4>クイズ</h4><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="meAuto" ${au?'checked':''} style="width:22px;height:22px">4択で正解したら自動で次の問題へ</label></div>
    ${window.__STANDALONE__?`<div><h4>はじめての方へ</h4><button class="btn" id="meIntro">説明をもう一度表示する</button></div>`:''}
   </div>
@@ -704,12 +719,15 @@ function renderMe(){
   app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{lsSet('qsb-theme',b.dataset.th);applyTheme();renderMe()});
   app.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{lsSet('qsb-fs',b.dataset.fs);applyFs();renderMe()});
   document.getElementById('meAuto').onchange=e=>lsSet('qsb-auto',e.target.checked?'1':'0');
+  const mb=document.getElementById('meBadge');if(mb)mb.onclick=async()=>{try{const r=await Notification.requestPermission();if(r==='granted'){updBadge();toast('アイコンに数字を出します')}else toast('通知が許可されませんでした')}catch(e){toast('この端末では使えません')}renderMe()};
   const mi=document.getElementById('meIntro');if(mi)mi.onclick=()=>showOnb();
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.22.1';
+const APP_VERSION='1.23.1';
 const CHANGELOG=[
+ ['1.23.1','12/15','ニックネームの入力例を変更'],
+ ['1.23.0','12/15','アイコンに「今日やること」の件数を表示（マイページでオン。ホーム画面に追加したアプリのみ）'],
  ['1.22.1','12/15','ホームの「次のテスト」をなくした。ライトモードが選べない問題を修正'],
  ['1.22.0','12/15','カードをやめて、iPhoneの設定アプリのような一覧に（ボタンは薄い青）'],
  ['1.21.1','12/15','今日やること：いちばん上だけ青いボタン、科目名から教科へ。余白を詰めた。「終了」を「完了済み」に'],
