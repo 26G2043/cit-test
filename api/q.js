@@ -1,0 +1,71 @@
+const { put, list, get, del } = require('@vercel/blob');
+const CLIENT_ID = '359217256318-vst09htah5tc6i1mmpo7j5rppc6nnouv.apps.googleusercontent.com';
+const ADMIN = 'yutokudo0916@gmail.com';
+const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+
+async function isAdmin(req) {
+  const h = req.headers.authorization || '';
+  const t = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!t) return false;
+  const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(t));
+  if (!r.ok) return false;
+  const j = await r.json();
+  return j.aud === CLIENT_ID && j.email === ADMIN && String(j.email_verified) === 'true' &&
+    (j.iss === 'accounts.google.com' || j.iss === 'https://accounts.google.com') && Number(j.exp) * 1000 > Date.now();
+}
+
+function clean(b) {
+  const t = (b && b.test) || {}, qs = Array.isArray(t.questions) ? t.questions.slice(0, 300) : [];
+  if (!qs.length) return null;
+  const questions = qs.map(q => {
+    const o = { type: s(q.type, 10), q: s(q.q, 2000), exp: s(q.exp, 2000) };
+    if (Array.isArray(q.options)) o.options = q.options.slice(0, 8).map(x => s(x, 500));
+    if (q.answer != null) o.answer = Number(q.answer) || 0;
+    for (const k of ['model', 'major', 'minor', 'concl', 'kw1', 'kw2', 'kw3']) if (q[k] != null) o[k] = s(q[k], 2000);
+    if (q.id) o.id = s(q.id, 40);
+    return o;
+  });
+  const sb = (b && b.subject) || {};
+  return {
+    subject: { name: s(sb.name, 100), teacher: s(sb.teacher, 60) },
+    test: { title: s(t.title, 200), group: s(t.group, 200), note: s(t.note, 500), questions },
+    nick: s(b && b.nick, 40)
+  };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    if (req.method === 'POST') {
+      let b = req.body;
+      if (typeof b === 'string') { if (b.length > 400000) return res.status(413).json({ error: 'too large' }); b = JSON.parse(b || '{}'); }
+      const c = clean(b);
+      if (!c) return res.status(400).json({ error: 'no questions' });
+      const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      const body = JSON.stringify({ ...c, id, at: Date.now() });
+      if (body.length > 400000) return res.status(413).json({ error: 'too large' });
+      await put('sub/' + id + '.json', body, { access: 'private', contentType: 'application/json', addRandomSuffix: false });
+      return res.status(200).json({ ok: true });
+    }
+    if (!(await isAdmin(req))) return res.status(401).json({ error: 'unauthorized' });
+    if (req.method === 'GET') {
+      const { blobs } = await list({ prefix: 'sub/', limit: 200 });
+      const items = [];
+      for (const bl of blobs) {
+        const g = await get(bl.pathname, { access: 'private' });
+        if (g && g.statusCode === 200) { try { items.push(JSON.parse(await new Response(g.stream).text())); } catch (e) {} }
+      }
+      items.sort((a, b) => (b.at || 0) - (a.at || 0));
+      return res.status(200).json({ items });
+    }
+    if (req.method === 'DELETE') {
+      const id = String((req.query && req.query.id) || '');
+      if (!/^[0-9]+-[0-9a-z]+$/.test(id)) return res.status(400).json({ error: 'bad id' });
+      await del('sub/' + id + '.json');
+      return res.status(200).json({ ok: true });
+    }
+    return res.status(405).json({ error: 'method' });
+  } catch (e) {
+    return res.status(500).json({ error: 'server' });
+  }
+};
