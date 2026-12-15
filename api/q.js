@@ -5,7 +5,8 @@ const s = (v, n) => String(v == null ? '' : v).slice(0, n);
 
 async function isAdmin(req) {
   const h = req.headers.authorization || '';
-  const t = h.startsWith('Bearer ') ? h.slice(7) : '';
+  const ck = (req.headers.cookie || '').split(/;\s*/).find(x => x.startsWith('adm='));
+  const t = h.startsWith('Bearer ') ? h.slice(7) : (ck ? decodeURIComponent(ck.slice(4)) : '');
   if (!t) return false;
   const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(t));
   if (!r.ok) return false;
@@ -34,6 +35,7 @@ function clean(b) {
 }
 
 module.exports = async (req, res) => {
+  if (req.method === 'GET' && req.query && req.query.check === '1') return res.status((await isAdmin(req)) ? 200 : 401).json({});
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (req.method === 'POST') {
