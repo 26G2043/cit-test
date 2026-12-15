@@ -38,7 +38,23 @@ module.exports = async (req, res) => {
   if (req.method === 'GET' && req.query && req.query.check === '1') return res.status((await isAdmin(req)) ? 200 : 401).json({});
   res.setHeader('Cache-Control', 'no-store');
   try {
-    if (req.method === 'POST') {
+    const qq = req.query || {};
+    const tsOf = p => Number(String(p).replace(/^\w+\//, '').split('-')[0]) || 0;
+    if (req.method === 'GET' && qq.count === '1') {
+      const { blobs } = await list({ prefix: 'sub/', limit: 1000 });
+      return res.status(200).json({ ts: blobs.map(b => tsOf(b.pathname)) });
+    }
+    if (req.method === 'GET' && qq.pub === 'list') {
+      const { blobs } = await list({ prefix: 'pub/', limit: 300 });
+      const items = [];
+      for (const bl of blobs) {
+        const g = await get(bl.pathname, { access: 'private' });
+        if (g && g.statusCode === 200) { try { const x = JSON.parse(await new Response(g.stream).text()); delete x.nick; items.push(x); } catch (e) {} }
+      }
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+      return res.status(200).json({ items });
+    }
+    if (req.method === 'POST' && !qq.pub) {
       let b = req.body;
       if (typeof b === 'string') { if (b.length > 400000) return res.status(413).json({ error: 'too large' }); b = JSON.parse(b || '{}'); }
       const c = clean(b);
@@ -50,12 +66,24 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
     if (!(await isAdmin(req))) return res.status(401).json({ error: 'unauthorized' });
+    if (qq.pub && /^[0-9]+-[0-9a-z]+$/.test(String(qq.pub))) {
+      const id = String(qq.pub);
+      if (req.method === 'POST') {
+        const g = await get('sub/' + id + '.json', { access: 'private' });
+        if (!g || g.statusCode !== 200) return res.status(404).json({ error: 'not found' });
+        const x = JSON.parse(await new Response(g.stream).text());
+        await put('pub/' + id + '.json', JSON.stringify({ ...x, pubAt: Date.now() }), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+        return res.status(200).json({ ok: true });
+      }
+      if (req.method === 'DELETE') { await del('pub/' + id + '.json'); return res.status(200).json({ ok: true }); }
+    }
     if (req.method === 'GET') {
+      const pubs = new Set((await list({ prefix: 'pub/', limit: 1000 })).blobs.map(b => b.pathname.slice(4, -5)));
       const { blobs } = await list({ prefix: 'sub/', limit: 200 });
       const items = [];
       for (const bl of blobs) {
         const g = await get(bl.pathname, { access: 'private' });
-        if (g && g.statusCode === 200) { try { items.push(JSON.parse(await new Response(g.stream).text())); } catch (e) {} }
+        if (g && g.statusCode === 200) { try { const x = JSON.parse(await new Response(g.stream).text()); x.pub = pubs.has(x.id); items.push(x); } catch (e) {} }
       }
       items.sort((a, b) => (b.at || 0) - (a.at || 0));
       return res.status(200).json({ items });
