@@ -60,7 +60,7 @@ module.exports = async (req, res) => {
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15');
       return res.status(200).json({ ids });
     }
-    if (req.method === 'POST' && !qq.pub && !qq.hide) {
+    if (req.method === 'POST' && !qq.pub && !qq.hide && !qq.push) {
       let b = req.body;
       if (typeof b === 'string') { if (b.length > 400000) return res.status(413).json({ error: 'too large' }); b = JSON.parse(b || '{}'); }
       const c = clean(b);
@@ -72,6 +72,24 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
     if (!(await isAdmin(req))) return res.status(401).json({ error: 'unauthorized' });
+    if (qq.push === '1') {
+      let b = req.body;
+      if (typeof b === 'string') b = JSON.parse(b || '{}');
+      const ep = String((b && b.endpoint) || '');
+      if (!/^https:\/\/[^\s]{10,800}$/.test(ep)) return res.status(400).json({ error: 'bad endpoint' });
+      const g = await get('push/subs.json', { access: 'private' }).catch(() => null);
+      let subs = [];
+      if (g && g.statusCode === 200) { try { subs = JSON.parse(await new Response(g.stream).text()); } catch (e) {} }
+      subs = subs.filter(x => x.endpoint !== ep);
+      if (req.method === 'POST') {
+        const k = (b && b.keys) || {};
+        if (!k.p256dh || !k.auth) return res.status(400).json({ error: 'bad keys' });
+        subs.push({ endpoint: ep, keys: { p256dh: s(k.p256dh, 200), auth: s(k.auth, 100) } });
+        subs = subs.slice(-10);
+      } else if (req.method !== 'DELETE') return res.status(405).json({ error: 'method' });
+      await put('push/subs.json', JSON.stringify(subs), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+      return res.status(200).json({ ok: true, n: subs.length });
+    }
     if (req.method === 'POST' && qq.hide === '1') {
       let b = req.body;
       if (typeof b === 'string') b = JSON.parse(b || '{}');
