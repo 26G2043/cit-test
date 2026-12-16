@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="2976c4d503">
+<meta name="app-ver" content="7e47d0e8e5">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -1022,7 +1022,7 @@ function renderSubject(sid){
     ${(()=>{const w=weakest(sid);const a=[];if(w.un.length)a.push(`まだ解いていないテストが <b>${w.un.length}件</b> あります（例：<a href="#t-${esc(w.un[0].id)}">${esc(w.un[0].title)}</a>）`);if(w.low)a.push(`いちばん点が低いのは <a href="#t-${esc(w.low.id)}">${esc(w.low.title)}</a>（最高 ${stats(w.low.id).best}%）`);if(w.wr)a.push(`間違えたまま残っている問題が <b>${w.wr}問</b> あります`);return a.length?`<p style="margin-top:10px"><b>次にやること</b></p>${a.map(x=>`<p>・${x}</p>`).join('')}`:''})()}</div>`:''}
 
   ${(()=>{if(!ts.length)return '<div class="empty">まだテストがありません。下の「＋ テストを追加」から作れます。</div>';
-    const top=childrenOf(sid,[]),ne=nextEx(s),cg=(ne&&ne.group&&top.includes(ne.group))?ne.group:(top.length===1?top[0]:null);
+    const top=childrenOf(sid,[]),ne=nextEx(s),eg=exOf(s).map(e=>e.group).filter(g=>g&&top.includes(g)),cg=(ne&&ne.group&&top.includes(ne.group))?ne.group:(top.length===1?top[0]:(eg.length?eg[eg.length-1]:null));
     if(!cg)return (ts.length>1?mergedCard(sid,'all_'+sid,'教科まるごとテスト'):'')+nodeBody(sid,[]);
     const P=collapse(sid,[cg]),others=top.filter(g=>g!==cg),rest=directOf(sid,[]);
     return `<h3 style="margin-top:8px">${esc(cg)}${ne?` <span class="note">（${esc(fmtEx(ne).split(' ')[0])}）</span>`:''}</h3>${under(sid,[cg]).length>1?mergedCard(sid,'grp_'+gKey(sid,[cg]),cg+'の範囲をまとめて解く'):''}${nodeBody(sid,P,true)}
