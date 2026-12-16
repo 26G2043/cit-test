@@ -54,7 +54,13 @@ module.exports = async (req, res) => {
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
       return res.status(200).json({ items });
     }
-    if (req.method === 'POST' && !qq.pub) {
+    if (req.method === 'GET' && qq.hidden === 'list') {
+      let ids = [];
+      try { const g = await get('cfg/hidden.json', { access: 'private' }); if (g && g.statusCode === 200) ids = JSON.parse(await new Response(g.stream).text()).ids || []; } catch (e) {}
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15');
+      return res.status(200).json({ ids });
+    }
+    if (req.method === 'POST' && !qq.pub && !qq.hide) {
       let b = req.body;
       if (typeof b === 'string') { if (b.length > 400000) return res.status(413).json({ error: 'too large' }); b = JSON.parse(b || '{}'); }
       const c = clean(b);
@@ -66,6 +72,13 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
     if (!(await isAdmin(req))) return res.status(401).json({ error: 'unauthorized' });
+    if (req.method === 'POST' && qq.hide === '1') {
+      let b = req.body;
+      if (typeof b === 'string') b = JSON.parse(b || '{}');
+      const ids = [...new Set((Array.isArray(b && b.ids) ? b.ids : []).map(x => String(x)).filter(x => /^[\w-]{1,60}$/.test(x)))].slice(0, 1000);
+      await put('cfg/hidden.json', JSON.stringify({ ids, at: Date.now() }), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+      return res.status(200).json({ ok: true, ids });
+    }
     if (qq.pub && /^[0-9]+-[0-9a-z]+$/.test(String(qq.pub))) {
       const id = String(qq.pub);
       if (req.method === 'POST') {
