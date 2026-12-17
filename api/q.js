@@ -41,8 +41,8 @@ module.exports = async (req, res) => {
     const qq = req.query || {};
     const tsOf = p => Number(String(p).replace(/^\w+\//, '').split('-')[0]) || 0;
     if (req.method === 'GET' && qq.count === '1') {
-      const { blobs } = await list({ prefix: 'sub/', limit: 1000 });
-      return res.status(200).json({ ts: blobs.map(b => tsOf(b.pathname)) });
+      const [a, r] = await Promise.all([list({ prefix: 'sub/', limit: 1000 }), list({ prefix: 'rep/', limit: 1000 })]);
+      return res.status(200).json({ ts: a.blobs.concat(r.blobs).map(b => tsOf(b.pathname)) });
     }
     if (req.method === 'GET' && qq.pub === 'list') {
       const { blobs } = await list({ prefix: 'pub/', limit: 300 });
@@ -59,6 +59,16 @@ module.exports = async (req, res) => {
       try { const g = await get('cfg/hidden.json', { access: 'private' }); if (g && g.statusCode === 200) ids = JSON.parse(await new Response(g.stream).text()).ids || []; } catch (e) {}
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15');
       return res.status(200).json({ ids });
+    }
+    if (req.method === 'POST' && qq.rep === '1') {
+      let b = req.body;
+      if (typeof b === 'string') { if (b.length > 20000) return res.status(413).json({ error: 'too large' }); b = JSON.parse(b || '{}'); }
+      b = b || {};
+      const r = { subject: s(b.subject, 100), testId: s(b.testId, 80), test: s(b.test, 200), qid: s(b.qid, 80), q: s(b.q, 300), ans: s(b.ans, 300), why: s(b.why, 40), comment: s(b.comment, 1000), nick: s(b.nick, 40) };
+      if (!r.q || (!r.why && !r.comment)) return res.status(400).json({ error: 'empty' });
+      const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      await put('rep/' + id + '.json', JSON.stringify({ ...r, id, at: Date.now() }), { access: 'private', contentType: 'application/json', addRandomSuffix: false });
+      return res.status(200).json({ ok: true });
     }
     if (req.method === 'POST' && !qq.pub && !qq.hide && !qq.push) {
       let b = req.body;
@@ -89,6 +99,22 @@ module.exports = async (req, res) => {
       } else if (req.method !== 'DELETE') return res.status(405).json({ error: 'method' });
       await put('push/subs.json', JSON.stringify(subs), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
       return res.status(200).json({ ok: true, n: subs.length });
+    }
+    if (qq.rep === 'list' && req.method === 'GET') {
+      const { blobs } = await list({ prefix: 'rep/', limit: 500 });
+      const items = [];
+      for (const bl of blobs) {
+        const g = await get(bl.pathname, { access: 'private' });
+        if (g && g.statusCode === 200) { try { items.push(JSON.parse(await new Response(g.stream).text())); } catch (e) {} }
+      }
+      items.sort((a, b) => (b.at || 0) - (a.at || 0));
+      return res.status(200).json({ items });
+    }
+    if (qq.rep && req.method === 'DELETE') {
+      const id = String(qq.rep);
+      if (!/^[0-9]+-[0-9a-z]+$/.test(id)) return res.status(400).json({ error: 'bad id' });
+      await del('rep/' + id + '.json');
+      return res.status(200).json({ ok: true });
     }
     if (req.method === 'POST' && qq.hide === '1') {
       let b = req.body;
