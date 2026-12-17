@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="16b7f1ca90">
+<meta name="app-ver" content="51e906875d">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -127,6 +127,7 @@ html[data-fs=s] main{font-size:15px}html[data-fs=s] .qtext{font-size:17px}html[d
 @media(max-width:600px){.hd{gap:6px;padding:8px 10px}.hd h1{font-size:16px;white-space:nowrap;flex:1 1 auto}.hd h1 .fl{display:none}.tabs a{font-size:14px}}
 .adderr{border:1px solid #c62828;background:color-mix(in srgb,#c62828 8%,var(--bg));color:var(--ink);border-radius:12px;padding:12px 16px}.adderr h4{margin:0 0 6px;color:#c62828;font-size:15px}.adderr p{margin:6px 0 0;font-size:14px}.adderr ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 .by{display:inline-block;align-self:flex-start;font-size:12px;line-height:1.4;color:var(--pri);background:color-mix(in srgb,var(--pri) 10%,transparent);border-radius:999px;padding:2px 8px;margin:4px 0 2px;font-weight:600}.bylead{margin:-4px 0 6px;font-size:14px;color:var(--pri)}
+.gsel summary{cursor:pointer;list-style:none}.gsel summary::-webkit-details-marker{display:none}.gsel summary h4::after{content:" ›";color:var(--pri)}.gsel[open] summary h4::after{content:" ⌄"}.gsr{display:flex;gap:10px;align-items:center;min-height:40px;padding:4px 0;cursor:pointer;font-size:15px}.gsr input{width:20px;height:20px;flex:none}.gsr .note{margin-left:8px}.gsg{border-top:1px solid var(--line);padding:6px 0}.gsg .gsr:not(.gsh){padding-left:28px}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:calc(100% - 24px)}.updbar{transition:opacity .3s}.updbar.out{opacity:0}.updbar .btn{min-height:38px;background:var(--pri);color:var(--pri-ink);border:0}
 #onb{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 16px);touch-action:pan-y}
 #onb .sk{align-self:flex-end;min-height:44px;padding:0 12px;border:0;background:none;color:var(--pri);font-size:16px;cursor:pointer}
@@ -435,8 +436,21 @@ function renderGroup(sid,P){
 }
 const groupsOf=sid=>{const g=[];testsOf(sid).forEach(t=>{const k=pathOf(t).join(SEP);if(k&&!g.includes(k))g.push(k)});return g};
 const isDup=(q,ts)=>!!q.dup&&ts.some(x=>x.id===String(q.dup).split('|')[0]);
+const gEx=gid=>{try{const v=JSON.parse(lsGet('qsb-gsel')||'{}')[gid];return Array.isArray(v)?v:[]}catch(e){return[]}};
+const gExSet=(gid,ids)=>{let o={};try{o=JSON.parse(lsGet('qsb-gsel')||'{}')}catch(e){}if(ids.length)o[gid]=ids;else delete o[gid];lsSet('qsb-gsel',JSON.stringify(o))};
+function gselHTML(t){const all=t.gAll||[],P=t.gP||[],ex=gEx(t.id),on=all.filter(x=>!ex.includes(x.id)),grp={},order=[];
+  all.forEach(x=>{const q=pathOf(x),k=q.length>P.length?q[P.length]:'';if(!(k in grp)){grp[k]=[];order.push(k)}grp[k].push(x)});
+  const row=x=>`<label class="gsr"><input type="checkbox" data-gt="${esc(x.id)}" ${ex.includes(x.id)?'':'checked'}><span>${esc(x.title)}<span class="note">${(x.questions||[]).length}問</span></span></label>`;
+  return `<details class="item gsel" ${S.gselOpen?'open':''}><summary><h4 style="display:inline">出題する範囲を選ぶ</h4><span class="note" style="display:block;margin-top:4px">${on.length===all.length?'すべてのテスト（'+all.length+'件）から出題':all.length+'件中 '+on.length+'件を選んでいます'}</span></summary>
+  <div class="row" style="margin:10px 0 4px"><button class="btn" id="gsAll">すべて選ぶ</button></div>
+  ${order.map(k=>k?`<div class="gsg"><label class="gsr gsh"><input type="checkbox" data-gk="${esc(k)}" ${grp[k].every(x=>!ex.includes(x.id))?'checked':''}><b>${esc(k)}</b><span class="note">${grp[k].length}件</span></label>${grp[k].map(row).join('')}</div>`:`<div class="gsg">${grp[k].map(row).join('')}</div>`).join('')}</details>`}
+function bindGsel(t){const box=app.querySelector('.gsel');if(!box)return;box.addEventListener('toggle',()=>S.gselOpen=box.open);
+  const save=ids=>{const all=(t.gAll||[]).map(x=>x.id);if(ids.length>=all.length){toast('ひとつ以上のテストを選んでください');render();return}const y=scrollY;gExSet(t.id,ids);render();scrollTo(0,y)};
+  box.querySelectorAll('[data-gt]').forEach(c=>c.onchange=()=>{const ex=new Set(gEx(t.id));c.checked?ex.delete(c.dataset.gt):ex.add(c.dataset.gt);save([...ex])});
+  box.querySelectorAll('[data-gk]').forEach(c=>c.onchange=()=>{const ex=new Set(gEx(t.id)),P=t.gP||[];(t.gAll||[]).filter(x=>pathOf(x)[P.length]===c.dataset.gk).forEach(x=>c.checked?ex.delete(x.id):ex.add(x.id));save([...ex])});
+  const a=document.getElementById('gsAll');if(a)a.onclick=()=>save([])}
 const merged=(id,sid,ts,title,note)=>({id,subjectId:sid,all:true,title,note,questions:ts.flatMap(t=>(t.questions||[]).filter(q=>!isDup(q,ts)).map(q=>({...q,id:t.id+'|'+q.id,q:'〔'+t.title+'〕\n'+q.q})))});
-const test=id=>{id=String(id);if(id.startsWith('grp_')){const m=id.slice(4),i=m.indexOf('~');const sid=m.slice(0,i),g=decodeURIComponent(m.slice(i+1));if(!subj(sid))return null;const P=g.split(SEP).filter(Boolean);const ts=under(sid,P);if(!ts.length)return null;return merged(id,sid,ts,P[P.length-1]+'（まとめて）','「'+P.join(' ／ ')+'」のテスト'+ts.length+'件から出題')}
+const test=id=>{id=String(id);if(id.startsWith('grp_')){const m=id.slice(4),i=m.indexOf('~');const sid=m.slice(0,i),g=decodeURIComponent(m.slice(i+1));if(!subj(sid))return null;const P=g.split(SEP).filter(Boolean);const all=under(sid,P);if(!all.length)return null;const ex=gEx(id);let ts=all.filter(t=>!ex.includes(t.id));if(!ts.length)ts=all;const o=merged(id,sid,ts,P[P.length-1]+'（まとめて）','「'+P.join(' ／ ')+'」のテスト'+(ts.length<all.length?all.length+'件中'+ts.length+'件':ts.length+'件')+'から出題');o.gAll=all;o.gP=P;return o}
 if(id.startsWith('cmb_')){const m=id.slice(4),i=m.indexOf('~');const sid=m.slice(0,i);if(!subj(sid))return null;const ts=m.slice(i+1).split('.').map(x=>S.tests.find(t=>t.id===x)).filter(Boolean);if(!ts.length)return null;return merged(id,sid,ts,'まとめテスト（'+ts.length+'件）',ts.map(t=>t.title).join('・'))}
 if(id.startsWith('wrg_')){const sid=id.slice(4);if(!subj(sid))return null;const qs=testsOf(sid).flatMap(t=>{const w=stats(t.id).wrong;return (t.questions||[]).filter(q=>w.includes(q.id)).map(q=>({...q,id:t.id+'|'+q.id,q:'〔'+t.title+'〕\n'+q.q}))});if(!qs.length)return null;return{id,subjectId:sid,all:true,title:'間違えた問題まとめ',note:'この教科で間違えたまま残っている問題（正解すると元のテストからも消えます）',questions:qs}}
 if(id.startsWith('nte_')){const n=(S.notes||[]).find(x=>x.id===id.slice(4));if(!n||!subj(n.subjectId))return null;const ts=noteTests(n);if(!ts.length)return null;return merged(id,n.subjectId,ts,'「'+n.title+'」の問題','この勉強資料に対応するテスト'+ts.length+'件から出題（'+ts.map(t=>t.title).join('・')+'）')}
@@ -934,8 +948,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.40.1';
+const APP_VERSION='1.41.0';
 const CHANGELOG=[
+ ['1.41.0','12/17','「この範囲をまとめて解く」で、出題するテストを選べるように'],
  ['1.40.1','12/17','問題を解き終わったあと「戻る」で、もとの範囲の画面に戻るように'],
  ['1.40.0','12/17','友だちが作ったテストに、作った人のニックネームを表示'],
  ['1.39.0','12/17','AIで問題を作る説明を新しく。取り込みでおかしい内容を貼ったときにエラーを表示'],
@@ -1175,6 +1190,7 @@ function renderTest(tid){
   const TP=t.id.startsWith('grp_')?decodeURIComponent(t.id.slice(t.id.indexOf('~')+1)).split(SEP).filter(Boolean):t.all?[]:pathOf(t);
   app.innerHTML=`<p class="crumb">${crumbs(t.subjectId,TP,false)}</p><h2>${esc(t.title)}</h2>${byName(t)?`<p class="bylead">作成：<b>${esc(byName(t))}</b></p>`:''}<p class="lead">${qs.length}問（${[['4択',qs.length-nW-nS],['記述',nW],['三段論法',nS]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join('・')}）${t.note?' ・ '+esc(t.note):''}</p>
   <div class="list">
+   ${t.gAll?gselHTML(t):''}
    ${(()=>{const p=progOf(tid);if(!p)return '';const n=p.qids.length,done=(p.ans||[]).length,ok=(p.ans||[]).filter(a=>a.ok).length;return `<div class="item" style="border-color:var(--pri)"><h4>途中から再開</h4><p class="note" style="margin:4px 0 12px">${p.mode==='wrong'?'解き直し':'クイズ'}を ${Math.min(p.i+1,n)}問目／${n}問 まで進めています（ここまで ${ok}/${done} 正解）。${fmt(p.at)} に中断。</p><div class="row"><button class="btn p" id="resume">続きから</button><button class="btn t" id="discard">やりかけを消す</button></div></div>`})()}
    <div class="item"><h4>クイズで解く</h4><p class="note" style="margin:4px 0 12px">1問ずつ答えて採点します。記述問題は単語を入力して答え合わせします。</p><div class="row"><button class="btn p" data-run="quiz">はじめる</button><button class="btn" data-run="quiz" data-shuf="1">順番をシャッフル</button></div>${qs.length>5?`<p class="note" style="margin:12px 0 6px">問題数を選んでランダムに解く</p><div class="chips">${[5,10,20].filter(n=>n<qs.length).map(n=>`<button class="chip" data-run="quiz" data-shuf="1" data-n="${n}">${n}問</button>`).join('')}<button class="chip" data-run="quiz" data-shuf="1">全部（${qs.length}問）</button></div>`:''}<label style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer;font-size:15px"><input type="checkbox" id="autoNx" ${autoNext()?'checked':''} style="width:20px;height:20px">4択で正解したら自動で次の問題へ</label></div>
    <div class="item"><h4>間違えた問題だけ</h4><p class="note" style="margin:4px 0 12px">${wr.length?`いま ${wr.length}問 残っています。正解すると消えます。`:'間違えた問題はありません。'}</p><button class="btn" data-run="wrong" ${wr.length?'':'disabled'}>解き直す</button></div>
@@ -1186,6 +1202,7 @@ function renderTest(tid){
   const an=document.getElementById('autoNx');if(an)an.onchange=()=>lsSet('qsb-auto',an.checked?'1':'0');
   const rs=document.getElementById('resume');if(rs)rs.onclick=()=>resumeRun(tid);
   const dc=document.getElementById('discard');if(dc)dc.onclick=()=>{dropProg(tid);render()};
+  bindGsel(t);
   if(t.all)return;
   document.getElementById('edT').onclick=()=>{S.edit={kind:'test',data:JSON.parse(JSON.stringify(t))};render()};
   document.getElementById('shT').onclick=()=>shareTest(t);
