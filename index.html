@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="5556cf3988">
+<meta name="app-ver" content="87a641da3e">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -125,6 +125,7 @@ h3{font-size:18px;margin:28px 0 10px}
 html[data-fs=s] main{font-size:15px}html[data-fs=s] .qtext{font-size:17px}html[data-fs=l] main{font-size:18px}html[data-fs=l] .qtext{font-size:22px}html[data-fs=l] .opt{font-size:19px}html[data-fs=l] .md{font-size:18px}
 .set{border:1px solid var(--line);border-radius:12px;overflow:hidden}.set>div{padding:14px 16px;border-top:1px solid var(--line)}.set>div:first-child{border-top:0}.set h4{margin:0 0 8px;font-size:15px}
 @media(max-width:600px){.hd{gap:6px;padding:8px 10px}.hd h1{font-size:16px;white-space:nowrap;flex:1 1 auto}.hd h1 .fl{display:none}.tabs a{font-size:14px}}
+.adderr{border:1px solid #c62828;background:color-mix(in srgb,#c62828 8%,var(--bg));color:var(--ink);border-radius:12px;padding:12px 16px}.adderr h4{margin:0 0 6px;color:#c62828;font-size:15px}.adderr p{margin:6px 0 0;font-size:14px}.adderr ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:calc(100% - 24px)}.updbar{transition:opacity .3s}.updbar.out{opacity:0}.updbar .btn{min-height:38px;background:var(--pri);color:var(--pri-ink);border:0}
 #onb{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 16px);touch-action:pan-y}
 #onb .sk{align-self:flex-end;min-height:44px;padding:0 12px;border:0;background:none;color:var(--pri);font-size:16px;cursor:pointer}
@@ -655,17 +656,17 @@ async function shareTest(t){const s=subj(t.subjectId);const code=await packCode(
   const o=document.getElementById('shOut');if(o){o.style.display='';o.value=code;o.select()}
   if(navigator.share&&code.length<60000){try{await navigator.share({text:`小テスト勉強帳のテスト「${t.title}」です。アプリの「問題を取り込む」に貼り付けてください。\n${code}`});return}catch(e){}}
   try{await navigator.clipboard.writeText(code);toast('コードをコピーしました（'+code.length+'文字）')}catch(e){toast('下の欄のコードをコピーしてください')}}
-const AI_PROMPT=`あなたは大学の小テスト対策の問題を作るアシスタントです。
+const AI_PROMPT=`あなたは大学の小テスト・期末テスト対策の問題を作るアシスタントです。
 これから渡す授業資料（スライド・PDF・板書の写真など）だけを使って、確認テストの問題を作ってください。
 
 # 出力の形式
-次の形のJSONだけを出力してください（説明文やコードブロックの外の文章は不要）。
+次の形のJSONだけを出力してください。前後に説明文は書かないでください。
 {
   "subject": {"name": "教科名", "teacher": "先生の名前"},
   "test": {
-    "title": "テスト名（例：第5回 スライド問題）",
-    "group": "範囲（例：期末テスト／スライド問題）",
-    "note": "出典（例：第5回スライドから作成）",
+    "title": "テスト名（例：第5回 確認問題）",
+    "group": "範囲（例：期末テスト／第1〜5回）",
+    "note": "出典（例：第5回の資料から作成）",
     "questions": [
       {"type": "mc", "q": "問題文", "options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"], "answer": 0, "exp": "解説"},
       {"type": "written", "q": "問題文", "model": "正解の単語 / 別解", "exp": "解説"}
@@ -673,24 +674,40 @@ const AI_PROMPT=`あなたは大学の小テスト対策の問題を作るアシ
   }
 }
 
-# ルール
+# JSONの決まり（これが崩れるとアプリに取り込めません）
+- 文字列はすべて半角のダブルクォート " で囲む。最後の項目のあとに , を付けない。// などのコメントは書かない
+- 最後の } まで必ず出力する。長くて途中で切れそうなら、問題数を減らす
+- type は "mc"（4択）か "written"（単語を答える）だけを使う
+- mc の options はちょうど4つ。answer は正解の選択肢の番号（0〜3の数字）
+- written の model は単語か短い語句だけ（文章で答える問題は作らない）。別解は「 / 」で区切る（例："プロトコル / protocol"）
+
+# 問題の決まり
 - 問題は15〜25問。4択（mc）を中心に、用語を答える記述（written）を2〜5問まぜる
-- answer は正解の選択肢の番号（0から数える）。正解の位置は0〜3にばらけさせる
-- 選択肢は4つ。まちがいの選択肢も、資料に出てくる言葉を使ってまぎらわしくする
-- written の model は単語か短い語句だけ。別解は「 / 」で区切る（例："プロトコル / protocol"）
+- 正解の位置（answer）は0〜3にばらけさせる
+- まちがいの選択肢も、資料に出てくる言葉を使ってまぎらわしくする。見ただけ・消去法だけで正解がわかる選択肢にしない
+- 正解の選択肢だけが長くならないようにする（ほかの選択肢より15%以上長くしない）
 - exp には、なぜその答えになるかを1〜2文で書く
 - 資料に書いていないことは問題にしない。数字・人名・年号は資料どおりに書く
-- 数式は LaTeX を使わず、普通の文字で書く（例：x²、√2、∫₀¹）
+- 同じことを聞く問題を2つ作らない
+- 試験範囲・授業の回・提出物など、中身と関係ないことを聞く問題は作らない
+- 数式は LaTeX を使わず、普通の文字で書く（例：x²、√2、∫₀¹、行列は (1 2; 3 4)）
 - 計算問題は、答えを自分でもう一度計算して確かめてから出力する
 - 出典や引用のしるし（[span_0]、[1]、【1†source】など）は書かない
 - フランス語などアクセント記号がある答えは、記号なしの書き方も別解に入れる（例："où / ou"）
+- 問題文に実在の個人の名前（自分や友達）を入れない
+
+# 問題文の書き方（いちばん大事）
 - 問題文だけで答えが1つに決まるように書く。スライドや授業を見ていない人でも解ける形にする
-- 「スライドに挙げられた」「授業で紹介された」「資料にある」「講義で」「先生が」などの書き方はしない。何について聞いているかを問題文に書く（例：×「スライドに挙げられていない要件」→ ○「殺人罪（刑法199条）が成立するための要件ではないもの」）
+- 「スライド」「授業で」「講義で」「資料に」「先生が」「挙げられた」「紹介された」「板書」は使わない。何について聞いているかを問題文に書く（例：×「スライドに挙げられていない要件」→ ○「殺人罪（刑法199条）が成立するための要件ではないもの」）
 - 「〜でないもの」「誤っているもの」を聞くときは、何を基準にしているかを書く
 - 図・表・換字表を使う問題は、答えに必要な中身を問題文に文字で書く。文字で書けないなら作らない
 - 動画や講演の内容を聞くときは、誰が何について話したかを問題文に入れる
-- 正解の選択肢だけが長くならないようにする
-- 問題文に実在の個人の名前（自分や友達）を入れない`;
+- 資料の中だけで決めた分類（「〜を3つに分けている」など）は、その分け方を問題文に書く
+- 範囲がわかるように、問題文の頭に【第n回】を付けてもよい
+
+# 出力する前に確かめること
+- 問題文に「スライド」「授業」「資料」「挙げられ」「紹介され」が残っていないか
+- JSONが最後の } まで閉じているか`;
 const RULE_RE=/スライド|授業で|授業中|講義で|資料に|資料で|資料の|先生が|挙げられ|紹介され|板書/;
 const RULE_TXT='問題文だけで答えが決まるように書いてください。「スライドに挙げられた」「授業で紹介された」「資料にある」などは使わず、何について聞いているかを書きます。図や表が必要なら中身を文字で書きます。';
 const ruleNG=q=>RULE_RE.test(String(q&&q.q||''));
@@ -700,7 +717,7 @@ function renderAI(){
   app.innerHTML=`<p class="crumb"><a href="#me">マイページ</a></p><h2>AIで問題を作る</h2><p class="lead">ChatGPT・Gemini・Claude など、どのAIでも使えます。作った問題はこのアプリに取り込めます。</p>
   <h3>やり方</h3><ol class="steps"><li>下の「作り方の説明（プロンプト）」をコピーする</li><li>AIのチャットに貼り付けて、授業のスライド・PDF・板書の写真を一緒に送る</li><li>AIが出した答え（{ から始まる文）を全部コピーする</li><li><a href="#add">「問題を取り込む」</a>に貼り付けて「確認する」→「追加する」</li></ol>
   <h3>作り方の説明（プロンプト）</h3><pre class="prompt" id="pr">${esc(AI_PROMPT)}</pre><div class="row" style="margin-top:10px"><button class="btn p" id="cpP">プロンプトをコピー</button><button class="btn" id="dlP">テキストファイルで保存</button></div>
-  <h3>みんなのアプリに追加してほしいとき</h3><p>取り込んだテストを開き、「このテストを共有（コード）」でコードを作って、<b>アプリを作った人にLINEなどで送ってください</b>。内容を確認して、全員のアプリに追加します。</p>
+  ${SENDOK?'<h3>みんなのアプリに追加してほしいとき</h3><p>「問題を取り込む」で追加するときに<b>「管理者に送る」</b>にチェックを入れてください。内容を確認して、全員のアプリに追加します。</p>':''}
   <p class="note">AIはまちがえることがあります。取り込む前に「確認する」で中身を見て、おかしい問題は「問題を編集・追加」で直してください。</p>`;
   document.getElementById('cpP').onclick=async()=>{try{await navigator.clipboard.writeText(AI_PROMPT);toast('コピーしました。AIに貼り付けてください')}catch(e){toast('上の文を長押ししてコピーしてください')}};
   document.getElementById('dlP').onclick=async()=>{const dl=await claude.use('downloads');if(!dl)return toast('この画面では保存できません');await dl.save({filename:'小テスト問題の作り方プロンプト.txt',data:new Blob([AI_PROMPT],{type:'text/plain'})})};
@@ -820,16 +837,42 @@ async function admDot(){
   document.getElementById('me')?.classList.toggle('dot',S.admNew>0);
   const b=document.getElementById('admNew');if(b){b.textContent=S.admNew?S.admNew+'件の新着':'';b.style.display=S.admNew?'':'none'}
 }
+function chkQ(x){
+  if(!x||typeof x!=='object'||Array.isArray(x))return '問題の形になっていません';
+  const q=typeof x.q==='string'?x.q.trim():'';if(!q)return '問題文（q）がありません';
+  const t=x.type||(Array.isArray(x.options)?'mc':(x.model!=null?'written':''));
+  if(t==='mc'){const o=Array.isArray(x.options)?x.options.filter(y=>String(y??'').trim()):[];if(o.length<2)return '選択肢（options）が2つ以上ありません';
+    let a=x.answer;if(a==null||a==='')return '正解（answer）がありません';
+    if(typeof a==='string'&&!/^\d+$/.test(a.trim())){if(!o.map(String).includes(a))return '正解（answer）が選択肢のどれとも合いません';return ''}
+    a=Number(a);if(!Number.isInteger(a)||a<0||a>=o.length)return '正解の番号（answer）が選択肢の数と合いません（0〜'+(o.length-1)+'のはず）';
+    if(new Set(o.map(y=>String(y).trim())).size<o.length)return '同じ選択肢が2つあります';return ''}
+  if(t==='written'){const m=String(x.model??x.answer??'').trim();if(!m)return '正解（model）がありません';if(m.length>80)return '正解（model）が長すぎます（単語か短い語句にしてください）';return ''}
+  if(t==='syl')return String(x.concl||'').trim()?'':'結論（concl）がありません';
+  return '問題の種類（type）が "mc" か "written" ではありません';
+}
 function renderAdd(){
   app.innerHTML=`<p class="crumb"><a href="#me">マイページ</a></p><h2>問題を取り込む</h2><p class="lead">友達から届いた「共有コード」や、AIが作った問題（JSON）を貼り付けてください。</p>
   <textarea id="addIn" placeholder="QSB1:… で始まるコード、または { から始まるAIの出力" style="min-height:140px;font-size:13px">${esc(S.addTxt||'')}</textarea><div class="row" style="margin-top:10px"><button class="btn p" id="addChk">確認する</button><a class="btn t" href="#ai">AIで作る方法</a></div><div id="addPv" style="margin-top:16px"></div>`;
   const inp=document.getElementById('addIn');inp.oninput=()=>S.addTxt=inp.value;
-  document.getElementById('addChk').onclick=async()=>{const v=inp.value.trim();if(!v)return toast('貼り付けてください');let d;
-    try{if(/^QSB[01]:/.test(v.replace(/\s+/g,''))){d=await unpackCode(v);if(d.kind!=='test')return toast('これは記録の引き継ぎコードです。「記録の引き継ぎ」で読み込んでください')}else{d=parseLoose(v);if(Array.isArray(d))d={test:{questions:d}};if(d.questions&&!d.test)d={test:d}}}catch(e){return toast('読み取れませんでした。全部コピーできているか確認してください')}
-    const T=d.test||{},qs=normQs(T.questions);if(!qs.length)return toast('問題が見つかりませんでした');
+  const pv=document.getElementById('addPv');
+  const fail=(t,list)=>{pv.innerHTML=`<div class="adderr" role="alert"><h4>取り込めません</h4><p>${esc(t)}</p>${list&&list.length?`<ul>${list.slice(0,15).map(x=>`<li>${esc(x)}</li>`).join('')}${list.length>15?`<li>ほか${list.length-15}件</li>`:''}</ul>`:''}</div>`;pv.scrollIntoView({block:'nearest',behavior:'smooth'})};
+  inp.addEventListener('input',()=>{if(pv.querySelector('.adderr'))pv.innerHTML=''});
+  document.getElementById('addChk').onclick=async()=>{const v=inp.value.trim();if(!v)return fail('何も貼り付けられていません。AIの出力か共有コードを貼り付けてください。');let d;
+    const isCode=/^QSB[01]:/.test(v.replace(/\s+/g,''));
+    if(isCode){try{d=await unpackCode(v)}catch(e){return fail('共有コードを読み取れませんでした。コードが途中で切れていないか、最初の「QSB」から最後まで全部コピーできているか確かめてください。')}
+      if(!d||d.kind!=='test')return fail('これは記録の引き継ぎコードです。マイページの「記録の引き継ぎ」で読み込んでください。')}
+    else{if(!/[\[{]/.test(v))return fail('問題のデータが見つかりませんでした。ここにはAIが出した「{ から始まる文」か、「QSB1:」で始まる共有コードを貼り付けてください。',/^QSB/i.test(v)?[]:['ふつうの文章や問題文だけを貼り付けても取り込めません。「AIで作る方法」のプロンプトを使ってAIに作ってもらってください。']);
+      try{d=parseLoose(v)}catch(e){const o=(v.match(/{/g)||[]).length,c=(v.match(/}/g)||[]).length,ob=(v.match(/\[/g)||[]).length,cb=(v.match(/]/g)||[]).length;
+        return fail(o>c||ob>cb?'AIの出力が途中で切れているようです（閉じかっこが足りません）。':'AIの出力の形がくずれていて読み取れません。',[o>c||ob>cb?'AIに「続きを出力して」と頼むか、問題数を減らして作り直してもらい、最後の } まで全部コピーしてください。':'AIに「JSONの形が正しいか確かめて、もう一度JSONだけを出力して」と頼んでください。','前後の説明文はあっても大丈夫ですが、{ から最後の } までが全部入っている必要があります。'])}
+      if(Array.isArray(d))d={test:{questions:d}};if(d&&d.questions&&!d.test)d={test:d}}
+    if(!d||typeof d!=='object')return fail('問題のデータが見つかりませんでした。');
+    const T=(d.test&&typeof d.test==='object')?d.test:{},raw=Array.isArray(T.questions)?T.questions:null;
+    if(!raw)return fail('問題（questions）が入っていません。',['AIの出力に "questions": [ … ] の部分があるか確かめてください。']);
+    if(!raw.length)return fail('問題が1問も入っていません。');
+    const bad=[],okRaw=[];raw.forEach((x,i)=>{const n='第'+(i+1)+'問：',e=chkQ(x);if(e)bad.push(n+e);else okRaw.push(x)});
+    const qs=normQs(okRaw);if(!qs.length)return fail('取り込める問題がありませんでした。',bad);
     const sn=(d.subject&&d.subject.name)||'',match=S.subjects.find(s=>nz(s.name)===nz(sn))||S.subjects.find(s=>sn&&(nz(s.name).includes(nz(sn))||nz(sn).includes(nz(s.name))));
-    const pv=document.getElementById('addPv');
-    pv.innerHTML=`<div class="item" style="border:1px solid var(--line);border-radius:12px;padding:14px 16px"><h4 style="margin:0">${esc(T.title||'取り込んだテスト')}</h4><p class="note" style="margin:4px 0 10px">${qs.length}問${T.group?' ・ 範囲：'+esc(T.group):''}${sn?' ・ 教科：'+esc(sn):''}</p>
+    pv.innerHTML=(bad.length?`<div class="adderr" role="alert" style="margin-bottom:12px"><h4>${bad.length}問は形がおかしいので取り込みません</h4><ul>${bad.slice(0,15).map(x=>`<li>${esc(x)}</li>`).join('')}${bad.length>15?`<li>ほか${bad.length-15}件</li>`:''}</ul><p>のこりの${qs.length}問は下から追加できます。全部入れたいときは、AIに直してもらってから貼り付け直してください。</p></div>`:'')+`<div class="item" style="border:1px solid var(--line);border-radius:12px;padding:14px 16px"><h4 style="margin:0">${esc(T.title||'取り込んだテスト')}</h4><p class="note" style="margin:4px 0 10px">${qs.length}問${T.group?' ・ 範囲：'+esc(T.group):''}${sn?' ・ 教科：'+esc(sn):''}</p>
       <ol class="rev" style="max-height:260px;overflow:auto">${qs.slice(0,40).map(q=>`<li${ruleNG(q)?' style="color:#c62828"':''}>${esc(q.q)}<br><span class="note">答え：${esc(ansText(q))}</span></li>`).join('')}</ol>${qs.some(ruleNG)?`<p class="rulebox" style="color:#c62828">ルールに合わない問題が${qs.filter(ruleNG).length}問あります（赤字）。追加したあと編集画面が開くので、直してから保存してください。直すまで管理者には送れません。<br>${RULE_TXT}</p>`:''}
       <label style="display:block;margin-top:10px">追加する教科<select id="addS">${S.subjects.map(s=>`<option value="${esc(s.id)}" ${match&&match.id===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}<option value="__new" ${match?'':'selected'}>新しい教科を作る${sn?'（'+esc(sn)+'）':''}</option></select></label>
       <div style="margin-top:12px">${sendBoxHTML('sendA')}</div><div class="row" style="margin-top:12px"><button class="btn p" id="addGo">このテストを追加する</button></div></div>`;
@@ -887,8 +930,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.38.1';
+const APP_VERSION='1.39.0';
 const CHANGELOG=[
+ ['1.39.0','12/17','AIで問題を作る説明を新しく。取り込みでおかしい内容を貼ったときにエラーを表示'],
  ['1.38.1','12/17','勉強中は更新のお知らせをすぐ消し、勉強が終わってから更新するように'],
  ['1.38.0','12/17','「この問題おかしい？」から、アプリの中で報告できるように'],
  ['1.37.0','12/17','まとめて解くとき、同じ内容の問題は1回だけ出るように'],
