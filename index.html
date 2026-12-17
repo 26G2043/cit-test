@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="0c80fd8640">
+<meta name="app-ver" content="5556cf3988">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -125,7 +125,7 @@ h3{font-size:18px;margin:28px 0 10px}
 html[data-fs=s] main{font-size:15px}html[data-fs=s] .qtext{font-size:17px}html[data-fs=l] main{font-size:18px}html[data-fs=l] .qtext{font-size:22px}html[data-fs=l] .opt{font-size:19px}html[data-fs=l] .md{font-size:18px}
 .set{border:1px solid var(--line);border-radius:12px;overflow:hidden}.set>div{padding:14px 16px;border-top:1px solid var(--line)}.set>div:first-child{border-top:0}.set h4{margin:0 0 8px;font-size:15px}
 @media(max-width:600px){.hd{gap:6px;padding:8px 10px}.hd h1{font-size:16px;white-space:nowrap;flex:1 1 auto}.hd h1 .fl{display:none}.tabs a{font-size:14px}}
-.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:calc(100% - 24px)}.updbar .btn{min-height:38px;background:var(--pri);color:var(--pri-ink);border:0}
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:calc(100% - 24px)}.updbar{transition:opacity .3s}.updbar.out{opacity:0}.updbar .btn{min-height:38px;background:var(--pri);color:var(--pri-ink);border:0}
 #onb{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 16px);touch-action:pan-y}
 #onb .sk{align-self:flex-end;min-height:44px;padding:0 12px;border:0;background:none;color:var(--pri);font-size:16px;cursor:pointer}
 #onb .vp{flex:1;overflow:hidden;display:flex;align-items:center}
@@ -887,8 +887,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.38.0';
+const APP_VERSION='1.38.1';
 const CHANGELOG=[
+ ['1.38.1','12/17','勉強中は更新のお知らせをすぐ消し、勉強が終わってから更新するように'],
  ['1.38.0','12/17','「この問題おかしい？」から、アプリの中で報告できるように'],
  ['1.37.0','12/17','まとめて解くとき、同じ内容の問題は1回だけ出るように'],
  ['1.36.0','12/17','問題を作るときのルールを表示・チェックするように'],
@@ -924,22 +925,25 @@ const CHANGELOG=[
  ['1.6.0','12/14','勉強資料PDFに小テストの問題を入れる'],
 ];
 const curVer=()=>document.querySelector('meta[name=app-ver]')?.content||'';
+const updBusy=()=>!!(S.run&&!S.run.done||S.edit||['memo','fq','addIn','mvIn','nick','bulk'].includes(document.activeElement?.id));
+const updGo=nv=>location.replace(location.pathname+'?u='+nv+location.hash);
 async function checkUpdate(force){
   if(!window.__STANDALONE__||!curVer()||!navigator.onLine)return;
   try{const t=await fetch('/?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/<meta name="app-ver" content="([^"]+)"/);if(!m||m[1]===curVer())return;
-    const nv=m[1],busy=S.run&&!S.run.done||S.edit||['memo','fq','addIn','mvIn','nick','bulk'].includes(document.activeElement?.id);
-    const go=()=>location.replace(location.pathname+'?u='+nv+location.hash);
-    if(!busy&&!force)return go();
-    try{navigator.setAppBadge&&navigator.setAppBadge(1)}catch(e){}
-    if(document.getElementById('updbar'))return;
-    const b=document.createElement('div');b.id='updbar';b.className='updbar';b.innerHTML='<span>新しいバージョンがあります</span><button class="btn">更新する</button>';document.body.appendChild(b);b.querySelector('button').onclick=go;
+    const nv=m[1];S.updPend=nv;
+    if(!updBusy()&&!force)return updGo(nv);
+    if(S.updShown===nv||document.getElementById('updbar'))return;S.updShown=nv;
+    const b=document.createElement('div');b.id='updbar';b.className='updbar';b.innerHTML='<span>新しいバージョンがあります。勉強が終わったら自動で更新します</span>';document.body.appendChild(b);
+    setTimeout(()=>{b.classList.add('out');setTimeout(()=>b.remove(),300)},2500);
   }catch(e){}
 }
+function updLater(){if(S.updPend&&!updBusy())updGo(S.updPend)}
 if(window.__STANDALONE__){
   if(/[?&]u=/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('Ver.'+APP_VERSION+' に更新しました'),1200)}
   setTimeout(()=>checkUpdate(),4000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
   setInterval(()=>checkUpdate(),30*60*1000);
+  window.addEventListener('hashchange',()=>setTimeout(updLater,0));
 }
 
 const ONB_IC={
@@ -976,7 +980,7 @@ if(window.__STANDALONE__&&!lsGet('qsb-onb')&&lsGet('qsb-intro-ok')!=='1')setTime
 async function pullRefresh(){
   let nv='';
   try{const t=await fetch('/?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/<meta name="app-ver" content="([^"]+)"/);if(m&&curVer()&&m[1]!==curVer())nv=m[1]}catch(e){toast('通信できませんでした');return}
-  if(nv){if(S.edit){checkUpdate(true);return}location.replace(location.pathname+'?u='+nv+location.hash);return}
+  if(nv){if(S.edit){S.updShown=null;checkUpdate(true);return}location.replace(location.pathname+'?u='+nv+location.hash);return}
   route();toast('最新の状態です');
 }
 (function(){
