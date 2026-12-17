@@ -41,19 +41,22 @@ module.exports = async (req, res) => {
     const q = req.query || {};
     if (q.test === '1') {
       if (req.method !== 'POST' || !(await isAdmin(req))) return res.status(401).json({ error: 'unauthorized' });
-      const r = await sendAll({ title: '小テスト勉強帳', body: 'テスト通知です。毎日20時ごろ、届いた問題の件数をお知らせします。', url: '/#admin' });
+      const r = await sendAll({ title: '小テスト勉強帳', body: 'テスト通知です。毎日20時ごろ、届いた問題・報告の件数をお知らせします。', url: '/#admin' });
       return res.status(200).json(r);
     }
     const sec = process.env.CRON_SECRET;
     if (!sec || req.headers.authorization !== 'Bearer ' + sec) return res.status(401).json({ error: 'unauthorized' });
     const now = Date.now();
     const last = ((await readJson('push/last.json')) || {}).ts || now - 86400000;
-    const { blobs } = await list({ prefix: 'sub/', limit: 1000 });
-    const n = blobs.map(b => Number(b.pathname.slice(4).split('-')[0]) || 0).filter(t => t > last && t <= now).length;
+    const cnt = async p => (await list({ prefix: p, limit: 1000 })).blobs.map(b => Number(b.pathname.slice(p.length).split('-')[0]) || 0).filter(t => t > last && t <= now).length;
+    const n = await cnt('sub/'), m = await cnt('rep/');
     let r = { sent: 0 };
-    if (n > 0) r = await sendAll({ title: '小テスト勉強帳', body: '新しい問題が' + n + '件届いています', n, url: '/#admin' });
+    if (n + m > 0) {
+      const parts = []; if (n) parts.push('新しい問題' + n + '件'); if (m) parts.push('問題の報告' + m + '件');
+      r = await sendAll({ title: '小テスト勉強帳', body: parts.join('・') + 'が届いています', n: n + m, url: '/#admin' });
+    }
     await save('push/last.json', { ts: now });
-    return res.status(200).json({ n, ...r });
+    return res.status(200).json({ n, m, ...r });
   } catch (e) {
     return res.status(500).json({ error: 'server' });
   }
