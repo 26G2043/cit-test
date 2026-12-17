@@ -30,7 +30,9 @@ function clean(b) {
   return {
     subject: { name: s(sb.name, 100), teacher: s(sb.teacher, 60) },
     test: { title: s(t.title, 200), group: s(t.group, 200), note: s(t.note, 500), questions },
-    nick: s(b && b.nick, 40)
+    nick: s(b && b.nick, 40),
+    uid: /^U[A-Z0-9]{8}$/.test(String(b && b.uid || '')) ? String(b.uid) : '',
+    showNick: !!(b && b.showNick === true)
   };
 }
 
@@ -49,7 +51,7 @@ module.exports = async (req, res) => {
       const items = [];
       for (const bl of blobs) {
         const g = await get(bl.pathname, { access: 'private' });
-        if (g && g.statusCode === 200) { try { const x = JSON.parse(await new Response(g.stream).text()); delete x.nick; items.push(x); } catch (e) {} }
+        if (g && g.statusCode === 200) { try { const x = JSON.parse(await new Response(g.stream).text()); const a = x.showNick === true ? { nick: x.nick || '' } : (x.showNick === false ? { nick: '' } : null); delete x.nick; delete x.uid; delete x.showNick; if (a) x.author = a; items.push(x); } catch (e) {} }
       }
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
       return res.status(200).json({ items });
@@ -64,7 +66,7 @@ module.exports = async (req, res) => {
       let b = req.body;
       if (typeof b === 'string') { if (b.length > 20000) return res.status(413).json({ error: 'too large' }); b = JSON.parse(b || '{}'); }
       b = b || {};
-      const r = { subject: s(b.subject, 100), testId: s(b.testId, 80), test: s(b.test, 200), qid: s(b.qid, 80), q: s(b.q, 300), ans: s(b.ans, 300), why: s(b.why, 40), comment: s(b.comment, 1000), nick: s(b.nick, 40) };
+      const r = { subject: s(b.subject, 100), testId: s(b.testId, 80), test: s(b.test, 200), qid: s(b.qid, 80), q: s(b.q, 300), ans: s(b.ans, 300), why: s(b.why, 40), comment: s(b.comment, 1000), nick: s(b.nick, 40), uid: /^U[A-Z0-9]{8}$/.test(String(b.uid || '')) ? String(b.uid) : '' };
       if (!r.q || (!r.why && !r.comment)) return res.status(400).json({ error: 'empty' });
       const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
       await put('rep/' + id + '.json', JSON.stringify({ ...r, id, at: Date.now() }), { access: 'private', contentType: 'application/json', addRandomSuffix: false });
