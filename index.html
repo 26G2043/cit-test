@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="b70628b784">
+<meta name="app-ver" content="a09bc27004">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -1008,7 +1008,7 @@ function ntfSet(k,v){lsSet(k,JSON.stringify(v))}
 function ntfMine(id){const a=ntfJ('qsb-ntf-mine',[]);if(!a.includes(id)){a.push(id);ntfSet('qsb-ntf-mine',a.slice(-300))}}
 function ntfCLat(d){const m=String(d||'').match(/^(\d{1,2})\/(\d{1,2})$/);if(!m)return 0;const now=new Date(),y=now.getFullYear();let t=Date.UTC(y,+m[1]-1,+m[2])-9*36e5;if(t>now.getTime()+NTF_DAY)t=Date.UTC(y-1,+m[1]-1,+m[2])-9*36e5;return t}
 let ntfT=0;function ntfSched(){clearTimeout(ntfT);ntfT=setTimeout(()=>{try{ntfScan();ntfDot()}catch(e){}},2500)}
-function ntfScan(){if(!S.loaded||!S.db)return;const now=Date.now(),mine=ntfJ('qsb-ntf-mine',[]);let it=ntfJ('qsb-ntf',[]),ch=false;
+function ntfScan(){if(!S.loaded||!S.db||!S.seedDone)return;const now=Date.now(),mine=ntfJ('qsb-ntf-mine',[]);let it=ntfJ('qsb-ntf',[]),ch=false;
   const add=x=>{if(!it.some(y=>y.k===x.k&&y.id===x.id)){it.push(x);ch=true}};
   const scan=(key,list,kind)=>{const ids=list.map(x=>x.id).filter(Boolean);let known=ntfJ(key,null);
     if(known==null){if(!ids.length)return;list.filter(x=>x.createdAt&&now-x.createdAt<5*NTF_DAY&&!mine.includes(x.id)).sort((p,q)=>q.createdAt-p.createdAt).slice(0,15).forEach(x=>add({k:kind(x),id:x.id,at:x.createdAt}));ntfSet(key,ids);return}
@@ -1027,8 +1027,9 @@ function ntfAll(){const ts=new Set((S.tests||[]).map(t=>t.id)),ns=new Set((S.not
 const ntfKey=x=>x.k+':'+x.id;
 function ntfDot(){const b=document.getElementById('bell');if(!b)return;const rd=new Set(ntfJ('qsb-ntf-rd',[]));const un=ntfAll().some(x=>ntfRecent(x)&&!rd.has(ntfKey(x)));
   b.classList.toggle('on',un);b.classList.toggle('cur',location.hash==='#ntf');b.setAttribute('aria-label',un?'お知らせ（未読あり）':'お知らせ');updBadge()}
-function ntfWhen(at){const d=Math.floor((Date.now()+9*36e5)/NTF_DAY)-Math.floor((at+9*36e5)/NTF_DAY);if(d<=0)return '今日';if(d===1)return '昨日';if(d<7)return d+'日前';const x=new Date(at+9*36e5);return (x.getUTCMonth()+1)+'/'+x.getUTCDate()}
+function ntfWhen(at){if(!at)return '';const d=Math.floor((Date.now()+9*36e5)/NTF_DAY)-Math.floor((at+9*36e5)/NTF_DAY);if(d<=0)return '今日';if(d===1)return '昨日';if(d<7)return d+'日前';const x=new Date(at+9*36e5);return (x.getUTCMonth()+1)+'/'+x.getUTCDate()}
 const UPD_INFO={
+'お知らせの検索で、これまでのすべての更新・テスト・まとめも探せるように':[['お知らせの検索欄に言葉を打つと、お知らせにたまっている分だけでなく、これまでのすべてのアプリの更新と、入っているすべてのテスト・まとめから探すようになりました','見つかったものは、追加された日の新しい順に並びます'],['ベル → お知らせ → いちばん上の検索欄に打ちます','「テスト」「まとめ」「更新」のボタンと組み合わせて絞り込めます','検索欄を空にすると、いつもの直近5日の一覧に戻ります'],['お知らせを開く','#ntf']],
 'お知らせの「アプリの更新」を押すと、変わったことと使い方を詳しく見られるように':[['お知らせの「アプリの更新」の行を押すと、そのバージョンで変わったこと・使い方を詳しく見られるようにしました','関係する画面へ移るボタンも付けました'],['ベル → お知らせ →「アプリの更新」の行を押します','種類のボタンで「更新」を選ぶと、更新だけを並べられます'],['お知らせを開く','#ntf']],
 'お知らせ：直近5日だけを表示、以前の分はたたむ。検索と種類での絞り込み。アイコンの数字は新しいお知らせの数に':[
  ['お知らせの一覧は直近5日の分だけになりました。それより前の分は、いちばん下の「以前のお知らせ」にたたんであります','いちばん上の検索欄で、テスト名や教科名からお知らせを探せます（ひらがな・全角半角のちがいがあっても見つかります）','「すべて／テスト／まとめ／更新／試験」のボタンで、種類ごとに絞り込めます','ホーム画面に追加したアプリのアイコンの数字は、「明日のテストの数」から「まだ見ていない直近5日のお知らせの数」に変わりました'],
@@ -1140,18 +1141,23 @@ function ntfRow(x,rd){const un=!rd.has(ntfKey(x))?' un':'';let kd='',t='',sub=''
   return go?`<button class="nr${un}" data-go="${esc(go)}">${body}${chev}</button>`:nv?`<button class="nr${un}" data-nfn="${esc(nv)}">${body}${chev}</button>`:`<div class="nr${un}">${body}</div>`}
 function renderNtf(){try{ntfScan()}catch(e){}const all=ntfAll(),rd=new Set(ntfJ('qsb-ntf-rd',[]));
   const html=all.map(x=>ntfRow(x,rd));
+  let pool=null;const getPool=()=>{if(pool)return pool;const have=new Set(all.map(ntfKey)),ex=[],pu=x=>{if(!have.has(ntfKey(x))){have.add(ntfKey(x));ex.push(x)}};
+    CHANGELOG.forEach(c=>pu({k:'upd',id:c[0],at:ntfCLat(c[1])}));
+    (S.tests||[]).forEach(t=>{if(t&&t.id)pu({k:String(t.id).startsWith('p_')?'pub':'test',id:t.id,at:t.createdAt||0})});
+    (S.notes||[]).forEach(n=>{if(n&&n.id)pu({k:'note',id:n.id,at:n.createdAt||0})});
+    ex.sort((a,b)=>(b.at||0)-(a.at||0));const RD={has:()=>true};pool={items:all.concat(ex),html:html.concat(ex.map(x=>ntfRow(x,RD)))};return pool};
   const unN=all.filter(x=>ntfRecent(x)&&!rd.has(ntfKey(x))).length;
   S.ntfK=S.ntfK||'all';
   app.innerHTML=`<h2>お知らせ</h2><p class="note" style="margin-top:-6px">${unN?'新しいお知らせが'+unN+'件あります。':'新しいお知らせはありません。'}</p>
-  <input type="search" id="nfq" placeholder="お知らせを検索（テスト名・教科名など）" value="${esc(S.ntfQ||'')}" style="margin-bottom:10px">
+  <input type="search" id="nfq" placeholder="検索（これまでの更新・テスト・まとめも）" value="${esc(S.ntfQ||'')}" style="margin-bottom:10px">
   <div class="chips" id="nfk" role="group" aria-label="種類で絞り込む" style="margin-bottom:16px">${NTF_KINDS.map(([k,l])=>`<button class="chip${S.ntfK===k?' on':''}" data-nk="${k}" aria-pressed="${S.ntfK===k}">${l}</button>`).join('')}</div>
   <div id="nfl"></div><p class="note">直近5日のお知らせを表示しています。新しく入ったテスト・まとめ、アプリの更新、3日以内の試験をお知らせします（この端末で、30日分まで）。</p>`;
   const draw=()=>{const w=fold(S.ntfQ||'',true).split(/\s+/).filter(Boolean),k=S.ntfK,srch=w.length>0;
     if(!YOMI&&w.some(isHira))loadYomi().then(()=>{if(YOMI&&document.getElementById('nfl'))draw()});const W=w.map(y=>YOMI&&isHira(y)?[y,...yomiAlts(y,z=>fold(z,true))]:[y]);
-    const ok=i=>{const x=all[i];return (k==='all'||ntfKindOf(x)===k)&&W.every(A=>A.some(y=>x._q.includes(y)))};
-    const idx=all.map((x,i)=>i).filter(ok),rec=idx.filter(i=>ntfRecent(all[i])),old=idx.filter(i=>!ntfRecent(all[i])),L=a=>`<div class="ntf">${a.map(i=>html[i]).join('')}</div>`;
+    const P=srch?getPool():{items:all,html};const ok=i=>{const x=P.items[i];return (k==='all'||ntfKindOf(x)===k)&&W.every(A=>A.some(y=>x._q.includes(y)))};
+    const idx=P.items.map((x,i)=>i).filter(ok),rec=idx.filter(i=>ntfRecent(P.items[i])),old=idx.filter(i=>!ntfRecent(P.items[i])),L=a=>`<div class="ntf">${a.map(i=>P.html[i]).join('')}</div>`;
     let o='';
-    if(srch){o=idx.length?`<p class="note" style="margin:0 0 8px">${idx.length}件見つかりました</p>`+L(idx):'<div class="empty">見つかりませんでした。</div>'}
+    if(srch){o=idx.length?`<p class="note" style="margin:0 0 8px">${idx.length}件見つかりました（これまでのすべての更新・テスト・まとめから）</p>`+L(idx):'<div class="empty">見つかりませんでした。</div>'}
     else{o=rec.length?L(rec):'<div class="empty" style="margin-bottom:20px">直近5日のお知らせはありません。</div>';
       if(old.length)o+=`<details class="item ntfold"${S.ntfOld?' open':''}><summary style="cursor:pointer;font-weight:600">以前のお知らせ（${old.length}件）</summary><div style="margin-top:12px">${L(old)}</div></details>`}
     const box=document.getElementById('nfl');box.innerHTML=o;
@@ -1192,8 +1198,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.48.0';
+const APP_VERSION='1.49.0';
 const CHANGELOG=[
+ ['1.49.0','12/18','お知らせの検索で、これまでのすべての更新・テスト・まとめも探せるように'],
  ['1.48.0','12/18','お知らせの「アプリの更新」を押すと、変わったことと使い方を詳しく見られるように'],
  ['1.47.0','12/18','お知らせ：直近5日だけを表示、以前の分はたたむ。検索と種類での絞り込み。アイコンの数字は新しいお知らせの数に'],
  ['1.46.0','12/18','上のバーの右にお知らせ（ベル）：新しいテスト・まとめ、アプリの更新、近い試験'],
@@ -1891,7 +1898,7 @@ document.getElementById('tabbar')?.addEventListener('click',e=>{const a=e.target
   let got=0;const ready=()=>{if(++got>=2){clearTimeout(timer);S.loaded=true;sync.textContent=window.__STANDALONE__?'この端末に保存':'同期済み'}if(!S.run&&!S.edit)render()};
   db.collection('subjects').onSnapshot(sn=>{S.subjects=sn.docs.map(x=>({id:x.id,...x.data()}));ready()},()=>{sync.textContent='読み込みエラー'});
   db.collection('tests').onSnapshot(sn=>{S.tests=sn.docs.map(x=>({id:x.id,...x.data()}));ready()},()=>{sync.textContent='読み込みエラー'});
-  importSeed(db).catch(()=>{}).then(()=>hideSync());setTimeout(()=>{pubSync();admDot();swInit();outFlush()},2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){admDot();outFlush()}});
+  importSeed(db).catch(()=>{}).then(()=>{S.seedDone=1;ntfSched();return hideSync()});setTimeout(()=>{pubSync();admDot();swInit();outFlush()},2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){admDot();outFlush()}});
   db.collection('notes').onSnapshot(sn=>{S.notes=sn.docs.map(x=>({id:x.id,...x.data()}));S.notesIn=1;if(S.loaded&&!S.run&&!S.edit)render()},()=>{});
   db.collection('data/users/'+S.uid+'/lists/memos').onSnapshot(sn=>{sn.docs.forEach(x=>{if(!S.memos[x.id]||(x.data().updatedAt||0)>=(S.memos[x.id].updatedAt||0))S.memos[x.id]=x.data()});const m=document.getElementById('memo');if(m&&document.activeElement!==m&&!m._h&&location.hash.startsWith('s-',1)){const r=S.memos[location.hash.slice(3)];if(r){m.value=r.text||'';const st=document.getElementById('memoSt');if(st)st.textContent='最終保存 '+fmt(r.updatedAt)}}},()=>{});
   db.collection('data/users/'+S.uid+'/lists/progress').onSnapshot(sn=>{const r={};sn.docs.forEach(x=>r[x.id]=x.data());S.prog=r;if(S.loaded&&!S.run&&!S.edit&&(location.hash.startsWith('#t-')||location.hash.length<2))render()},()=>{});
