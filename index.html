@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="f8f7ae80a0">
+<meta name="app-ver" content="91ea548a13">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -24,7 +24,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style id="qrule">.qed .ngm{display:none;color:#c62828;font-size:13px;margin:4px 0 0}.qed.ng .ngm{display:block}.qed.ng textarea[data-f=q]{border-color:#c62828;outline:1px solid #c62828}.rulebox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;margin:10px 0}</style><style id="nosel">button,.btn,.chip,.opt,summary,.crumb,.qhead,.runnav,.nav,header,nav,#tabbar,.tag,.left,label,.exrow,.card,.slog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
+<style id="qrule">.qed .ngm{display:none;color:#c62828;font-size:13px;margin:4px 0 0}.qed.ng .ngm{display:block}.qed.ng textarea[data-f=q]{border-color:#c62828;outline:1px solid #c62828}.rulebox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;margin:10px 0}</style><style id="ntfcss">#bell{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 2px);right:6px;width:44px;height:44px;display:grid;place-items:center;color:var(--ink);border-radius:22px;text-decoration:none}#bell svg{width:24px;height:24px}#bell i{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:#d93025;box-shadow:0 0 0 2px var(--page,var(--bg));display:none}#bell.on i{display:block}#bell.cur{color:var(--pri)}body.focus #bell{display:none}@media (min-width:1024px){#bell{top:16px;right:20px;background:var(--bg);border:.5px solid var(--line)}}.ntf{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);margin:0 0 20px}.ntf .nr{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;background:none;border:0;border-top:.5px solid var(--line);color:inherit;font:inherit;border-radius:0}.ntf .nr:first-child{border-top:0}.ntf button.nr{cursor:pointer}.ntf button.nr:hover{background:var(--sub)}.ntf .nd{width:8px;height:8px;border-radius:50%;margin-top:8px;flex:none;background:transparent}.ntf .nr.un .nd{background:var(--pri)}.ntf .nb{flex:1;min-width:0;line-height:1.5}.ntf .nk{display:block;font-size:12px;font-weight:700;color:var(--mute)}.ntf .nk.ex{color:#c62828}.ntf .nt{display:block;font-weight:600}.ntf .ns{display:block;font-size:13px;color:var(--mute)}.ntf .nc{color:var(--mute);margin-top:4px;flex:none}</style><style id="nosel">button,.btn,.chip,.opt,summary,.crumb,.qhead,.runnav,.nav,header,nav,#tabbar,.tag,.left,label,.exrow,.card,.slog,#bell,.ntf .nk{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><svg viewBox="120 220 784 460"><path d="M512 250 L880 410 L512 570 L144 410Z" fill="#FACC15"/><path d="M300 480 v150 q212 110 424 0 v-150 l-212 92z" fill="#EAB308"/><path d="M820 435 v190" stroke="#FACC15" stroke-width="20"/><circle cx="820" cy="640" r="30" fill="#FACC15"/></svg><b>小テスト勉強帳</b></div>
@@ -51,6 +51,7 @@ h3{font-size:18px;margin:28px 0 10px}
 .empty{padding:28px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--mute)}
 </style>
 <header><div class="hd"><a id="bk" class="bk" href="#home" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span id="bkl">教科</span></a><h1 id="ttl">小テスト勉強帳</h1><span class="sp"></span></div></header>
+<a id="bell" href="#ntf" aria-label="お知らせ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i></i></a>
 <nav id="tabbar" aria-label="メインメニュー"><a class="brand" href="#home"><span class="lg"><svg viewBox="120 220 784 460" aria-hidden="true"><path d="M512 250 L880 410 L512 570 L144 410Z" fill="#FACC15"/><path d="M300 480 v150 q212 110 424 0 v-150 l-212 92z" fill="#EAB308"/></svg></span>小テスト勉強帳</a><a href="#home" id="tabH"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v14H6.5A2.5 2.5 0 0 0 4 19.5zm0 0A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>教科</span></a><a href="#cal" id="tabC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>カレンダー</span></a><a href="#find" id="tabF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><span>検索</span></a><a href="#done" id="tabD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8 5.4-5.6"/></svg><span>完了済み</span></a><a href="#me" id="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>マイページ</span></a><span id="sync" class="note">読み込み中…</span></nav>
 <aside id="slist" aria-label="教科の一覧"></aside><main id="app"><div class="empty">読み込み中…</div></main>
 
@@ -498,14 +499,15 @@ function render(){
   if(S.edit)return renderEdit();
   if(S.run)return renderRun();
   const h=location.hash.slice(1);
-  document.getElementById('tabH')?.classList.toggle('on',h!=='cal'&&h!=='done'&&h!=='find'&&!['me','move','ai','add','admin'].includes(h));document.getElementById('tabC')?.classList.toggle('on',h==='cal');document.getElementById('tabD')?.classList.toggle('on',h==='done');document.getElementById('tabF')?.classList.toggle('on',h==='find');document.getElementById('me')?.classList.toggle('on',['me','move','ai','add','admin'].includes(h));
-  updBadge();
+  document.getElementById('tabH')?.classList.toggle('on',h!=='cal'&&h!=='done'&&h!=='find'&&!['me','move','ai','add','admin','ntf'].includes(h));document.getElementById('tabC')?.classList.toggle('on',h==='cal');document.getElementById('tabD')?.classList.toggle('on',h==='done');document.getElementById('tabF')?.classList.toggle('on',h==='find');document.getElementById('me')?.classList.toggle('on',['me','move','ai','add','admin'].includes(h));
+  updBadge();ntfDot();ntfSched();
   if(h.startsWith('s-')&&subj(h.slice(2)))return renderSubject(h.slice(2));
   if(h==='cal')return renderCal();
   if(h==='done')return renderDone();
   if(h==='find')return renderFind();
   if(h==='move')return renderMove();
   if(h==='ai')return renderAI();
+  if(h==='ntf')return renderNtf();
   if(h==='me')return renderMe();
   if(h==='add')return renderAdd();
   if(h==='admin')return renderAdmin();
@@ -869,7 +871,7 @@ async function admLoad(){
       hid=nx;b.closest('.item').outerHTML=trow(t);toast(was?'公開に戻しました':'非公開にしました');document.getElementById('hidN').textContent=hid.size;admLoad()}catch(e){b.disabled=false;toast(e.message==='auth'?'ログインし直してください':'変更できませんでした')}});
   app.querySelectorAll('[data-ai]').forEach(b=>b.onclick=async()=>{const x=items[+b.dataset.ai],T=x.test||{},qs=normQs(T.questions||[]),sn=(x.subject&&x.subject.name)||'';if(!qs.length)return toast('問題がありません');
     try{let s=S.subjects.find(s=>nz(s.name)===nz(sn)),sid=s&&s.id;if(!sid){sid='s_'+uid();await S.db.doc('subjects/'+sid).set({name:sn||'届いた問題',teacher:(x.subject&&x.subject.teacher)||'',color:COLORS[S.subjects.length%COLORS.length],createdAt:Date.now()})}
-      const id='t_'+uid();await S.db.doc('tests/'+id).set({subjectId:sid,title:String(T.title||'届いたテスト'),group:String(T.group||''),note:String(T.note||''),questions:qs,createdAt:Date.now(),author:{nick:x.showNick===false?'':String(x.nick||'')}});toast(qs.length+'問を取り込みました')}catch(e){toast('取り込めませんでした')}});
+      const id='t_'+uid();ntfMine(id);await S.db.doc('tests/'+id).set({subjectId:sid,title:String(T.title||'届いたテスト'),group:String(T.group||''),note:String(T.note||''),questions:qs,createdAt:Date.now(),author:{nick:x.showNick===false?'':String(x.nick||'')}});toast(qs.length+'問を取り込みました')}catch(e){toast('取り込めませんでした')}});
   app.querySelectorAll('[data-pb]').forEach(b=>b.onclick=async()=>{const x=items[+b.dataset.pb];if(!await ask(`「${(x.test&&x.test.title)||'このテスト'}」をみんなに公開します。友だちのアプリにも自動で入ります（${x.showNick===true&&x.nick?'作った人として「'+x.nick+'」と表示されます':x.showNick===false?'作った人は「名前なし」と表示されます':'作った人の名前は表示されません'}）。`,'公開する'))return;try{await admFetch('POST','?pub='+encodeURIComponent(x.id));toast('みんなに公開しました');admLoad()}catch(e){toast('公開できませんでした')}});
   app.querySelectorAll('[data-up]').forEach(b=>b.onclick=async()=>{const x=items[+b.dataset.up];try{await admFetch('DELETE','?pub='+encodeURIComponent(x.id));toast('公開をやめました（すでに入った友だちのアプリには残ります）');admLoad()}catch(e){toast('できませんでした')}});
   app.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{const x=reps[+b.dataset.rd];if(!await ask('この報告を削除します。元に戻せません。'))return;try{await admFetch('DELETE','?rep='+encodeURIComponent(x.id));toast('削除しました');admLoad()}catch(e){toast('削除できませんでした')}});
@@ -943,7 +945,7 @@ function renderAdd(){
       <div style="margin-top:12px">${sendBoxHTML('sendA')}</div><div class="row" style="margin-top:12px"><button class="btn p" id="addGo">このテストを追加する</button></div></div>`;
     document.getElementById('addGo').onclick=async()=>{let sid=document.getElementById('addS').value;const wantSend=!!document.getElementById('sendA')?.checked,showN=document.getElementById('sendAN')?.checked!==false;
       try{if(sid==='__new'){sid='s_'+uid();await S.db.doc('subjects/'+sid).set({name:sn||'取り込んだ教科',teacher:(d.subject&&d.subject.teacher)||'',color:COLORS[S.subjects.length%COLORS.length],createdAt:Date.now()})}
-        const id='t_'+uid();const au=T.author&&typeof T.author==='object'?{nick:String(T.author.nick||'').slice(0,40)}:null;await S.db.doc('tests/'+id).set({subjectId:sid,title:String(T.title||'取り込んだテスト'),group:String(T.group||''),note:String(T.note||''),questions:qs,createdAt:Date.now(),...(au?{author:au}:{})});
+        const id='t_'+uid();ntfMine(id);const au=T.author&&typeof T.author==='object'?{nick:String(T.author.nick||'').slice(0,40)}:null;await S.db.doc('tests/'+id).set({subjectId:sid,title:String(T.title||'取り込んだテスト'),group:String(T.group||''),note:String(T.note||''),questions:qs,createdAt:Date.now(),...(au?{author:au}:{})});
         const ngN=qs.filter(ruleNG).length;if(ngN){const td={id,subjectId:sid,title:String(T.title||'取り込んだテスト'),group:String(T.group||''),note:String(T.note||''),questions:JSON.parse(JSON.stringify(qs)),createdAt:Date.now()};S.addTxt='';S.edit={kind:'test',data:td};render();return toast('追加しました。ルールに合わない問題が'+ngN+'問あるので直してください'+(wantSend?'（直して保存するときに「管理者に送る」を選べます）':''))}
         if(wantSend){const so=S.subjects.find(s=>s.id===sid);sendSub(so||{name:sn,teacher:(d.subject&&d.subject.teacher)||''},{title:T.title||'取り込んだテスト',group:T.group,note:T.note,questions:qs},showN)}
         S.addTxt='';toast(qs.length+'問を追加しました');location.hash='#t-'+id}catch(e){toast('追加できませんでした（図が多すぎる可能性があります）')}}};
@@ -999,6 +1001,47 @@ function logHTML(){const L=logStats(),t=L.today,pc=t.n?Math.round(t.c/t.n*100):0
    <div class="kv"><h4 style="margin:0">これまでの合計</h4><b>${L.tn}問${L.tn?'<small>正解率 '+Math.round(L.tc/L.tn*100)+'%</small>':''}</b></div>
    <div><h4>最近14日の問題数</h4>${logChart(L.days,L.td)}<p class="note" style="margin:6px 0 0">答えた問題の数を、この端末に日ごとに記録しています。</p></div>
   </div>`}
+// お知らせ（この端末だけ。新しく入ったテスト・まとめ・みんなの問題、アプリの更新、試験まで3日以内）
+const NTF_DAY=864e5;
+function ntfJ(k,d){try{const v=JSON.parse(lsGet(k)||'null');return v==null?d:v}catch(e){return d}}
+function ntfSet(k,v){lsSet(k,JSON.stringify(v))}
+function ntfMine(id){const a=ntfJ('qsb-ntf-mine',[]);if(!a.includes(id)){a.push(id);ntfSet('qsb-ntf-mine',a.slice(-300))}}
+function ntfCLat(d){const m=String(d||'').match(/^(\d{1,2})\/(\d{1,2})$/);if(!m)return 0;const now=new Date(),y=now.getFullYear();let t=Date.UTC(y,+m[1]-1,+m[2])-9*36e5;if(t>now.getTime()+NTF_DAY)t=Date.UTC(y-1,+m[1]-1,+m[2])-9*36e5;return t}
+let ntfT=0;function ntfSched(){clearTimeout(ntfT);ntfT=setTimeout(()=>{try{ntfScan();ntfDot()}catch(e){}},2500)}
+function ntfScan(){if(!S.loaded||!S.db)return;const now=Date.now(),mine=ntfJ('qsb-ntf-mine',[]);let it=ntfJ('qsb-ntf',[]),ch=false;
+  const add=x=>{if(!it.some(y=>y.k===x.k&&y.id===x.id)){it.push(x);ch=true}};
+  const scan=(key,list,kind)=>{const ids=list.map(x=>x.id).filter(Boolean);let known=ntfJ(key,null);
+    if(known==null){if(!ids.length)return;list.filter(x=>x.createdAt&&now-x.createdAt<7*NTF_DAY&&!mine.includes(x.id)).sort((p,q)=>q.createdAt-p.createdAt).slice(0,15).forEach(x=>add({k:kind(x),id:x.id,at:x.createdAt}));ntfSet(key,ids);return}
+    const ks=new Set(known);let nw=false;list.forEach(x=>{if(!x.id||ks.has(x.id))return;ks.add(x.id);nw=true;if(!mine.includes(x.id))add({k:kind(x),id:x.id,at:now})});
+    if(nw)ntfSet(key,[...ks].slice(-2000))};
+  scan('qsb-ntf-kt',S.tests||[],x=>String(x.id).startsWith('p_')?'pub':'test');
+  if(S.notesIn)scan('qsb-ntf-kn',S.notes||[],()=>'note');
+  const lv=lsGet('qsb-ntf-ver');
+  if(lv!==APP_VERSION){if(lv==null){CHANGELOG.slice(0,3).forEach(c=>{const at=ntfCLat(c[1]);if(at&&now-at<7*NTF_DAY)add({k:'upd',id:c[0],at})})}
+    else{for(const c of CHANGELOG){if(c[0]===lv)break;add({k:'upd',id:c[0],at:now})}}lsSet('qsb-ntf-ver',APP_VERSION)}
+  const keep=it.filter(x=>now-(x.at||0)<30*NTF_DAY).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,80);if(ch||keep.length!==it.length)ntfSet('qsb-ntf',keep)}
+function ntfExams(){const out=[];(S.subjects||[]).forEach(s=>exOf(s).forEach(e=>{if(exEnd(e)<new Date())return;const n=dayDiff(e);if(n<0||n>3)return;out.push({k:'ex',id:s.id+'@'+e.date+'@'+(e.start||''),at:Math.min(Date.now(),exDate(e).getTime()-3*NTF_DAY),s,e,n})}));return out}
+function ntfAll(){const ts=new Set((S.tests||[]).map(t=>t.id)),ns=new Set((S.notes||[]).map(n=>n.id)),cl=new Set(CHANGELOG.map(c=>c[0]));
+  const it=ntfJ('qsb-ntf',[]).filter(x=>x.k==='upd'?cl.has(x.id):x.k==='note'?ns.has(x.id):ts.has(x.id));
+  return ntfExams().concat(it).sort((a,b)=>(b.at||0)-(a.at||0))}
+const ntfKey=x=>x.k+':'+x.id;
+function ntfDot(){const b=document.getElementById('bell');if(!b)return;const rd=new Set(ntfJ('qsb-ntf-rd',[]));const un=ntfAll().some(x=>!rd.has(ntfKey(x)));
+  b.classList.toggle('on',un);b.classList.toggle('cur',location.hash==='#ntf');b.setAttribute('aria-label',un?'お知らせ（未読あり）':'お知らせ')}
+function ntfWhen(at){const d=Math.floor((Date.now()+9*36e5)/NTF_DAY)-Math.floor((at+9*36e5)/NTF_DAY);if(d<=0)return '今日';if(d===1)return '昨日';if(d<7)return d+'日前';const x=new Date(at+9*36e5);return (x.getUTCMonth()+1)+'/'+x.getUTCDate()}
+function renderNtf(){try{ntfScan()}catch(e){}const all=ntfAll(),rd=new Set(ntfJ('qsb-ntf-rd',[]));
+  const row=x=>{const un=!rd.has(ntfKey(x))?' un':'';let kd='',t='',sub='',go='',nv='';
+    if(x.k==='ex'){kd='<span class="nk ex">試験が近い</span>';t=`${x.s.name} ${x.e.title||''}は${x.n<=0?'今日':x.n===1?'明日':'あと'+x.n+'日'}`;sub=[fmtEx(x.e),x.e.room].filter(Boolean).join(' ・ ');go='#s-'+x.s.id}
+    else if(x.k==='upd'){const c=CHANGELOG.find(c=>c[0]===x.id)||[];kd='<span class="nk">アプリの更新</span>';t='Ver.'+x.id;sub=c[2]||''}
+    else if(x.k==='note'){const n=S.notes.find(y=>y.id===x.id),s=n&&subj(n.subjectId);kd='<span class="nk">まとめを追加</span>';t=n?n.title:'';sub=s?s.name:'';nv=x.id}
+    else{const tt=test(x.id),s=tt&&subj(tt.subjectId),q=tt?(tt.questions||[]).length:0;kd=`<span class="nk">${x.k==='pub'?'みんなの問題':'テストを追加'}</span>`;t=tt?tt.title:'';sub=[s&&s.name,q+'問',tt&&tt.author?'作成：'+(tt.author.nick||'名前なし'):''].filter(Boolean).join(' ・ ');go='#t-'+x.id}
+    const body=`<span class="nd" aria-hidden="true"></span><span class="nb">${kd}<span class="nt">${esc(t)}</span><span class="ns">${esc([sub,x.k==='ex'?'':ntfWhen(x.at)].filter(Boolean).join(' ・ '))}</span></span>`;
+    const chev='<svg class="nc" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+    return go?`<button class="nr${un}" data-go="${esc(go)}">${body}${chev}</button>`:nv?`<button class="nr${un}" data-nfn="${esc(nv)}">${body}${chev}</button>`:`<div class="nr${un}">${body}</div>`};
+  const unN=all.filter(x=>!rd.has(ntfKey(x))).length;
+  app.innerHTML=`<h2>お知らせ</h2><p class="note" style="margin-top:-6px">${unN?'新しいお知らせが'+unN+'件あります。':'新しいお知らせはありません。'}</p>${all.length?`<div class="ntf">${all.map(row).join('')}</div><p class="note">新しく入ったテスト・まとめ、アプリの更新、3日以内の試験をお知らせします（この端末で、30日分まで）。</p>`:'<div class="empty">まだお知らせはありません。</div>'}`;
+  app.querySelectorAll('[data-nfn]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.nfn);if(!n)return;S.edit={kind:'noteview',data:n};render();window.scrollTo(0,0)});
+  ntfSet('qsb-ntf-rd',[...new Set([...rd,...all.map(ntfKey)])].slice(-500));ntfDot()}
+
 function renderMe(){
   const nk=lsGet('qsb-name')||'',th=lsGet('qsb-theme')||'auto',fs=lsGet('qsb-fs')||'m',au=autoNext();
   const nTest=Object.values(S.res).reduce((a,r)=>a+((r.attempts||[]).length),0),nQ=Object.values(S.res).reduce((a,r)=>a+(r.attempts||[]).reduce((b,x)=>b+(x.total||0),0),0);
@@ -1029,8 +1072,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.45.0';
+const APP_VERSION='1.46.0';
 const CHANGELOG=[
+ ['1.46.0','12/18','上のバーの右にお知らせ（ベル）：新しいテスト・まとめ、アプリの更新、近い試験'],
  ['1.45.0','12/18','マイページに勉強の記録（連続日数・最近の問題数のグラフ）'],
  ['1.44.0','12/18','検索：全角・半角や記号（－−⁻、～〜）がまざっていても探せる'],
  ['1.43.0','12/17','電波がなくても開いて勉強できるように（オフライン）'],
@@ -1542,7 +1586,7 @@ function renderNoteEdit(){
   document.getElementById('save').onclick=async()=>{
     d.title=document.getElementById('nt').value.trim();d.body=document.getElementById('nb').value;d.testIds=[...app.querySelectorAll('[data-tl]:checked')].map(x=>x.dataset.tl);
     if(!d.title)return toast('タイトルを入れてください');
-    const id=d.id||'n_'+uid();const {id:_,...rest}=d;
+    const id=d.id||'n_'+uid();ntfMine(id);const {id:_,...rest}=d;
     try{await S.db.doc('notes/'+id).set({...rest,createdAt:d.createdAt||Date.now()});S.edit=null;render();toast('保存しました')}catch(e){toast('保存できませんでした')}
   };
   const del=document.getElementById('del');if(del)del.onclick=async()=>{if(!await ask(`「${d.title}」を削除します。`))return;await S.db.doc('notes/'+d.id).delete();S.edit=null;render();toast('削除しました')};
@@ -1640,7 +1684,7 @@ function renderEdit(){
       if(!q.q.trim())return toast('問題文が空の問題があります');if(q.type==='syl'&&!String(q.concl||'').trim())return toast('三段論法の問題に結論の模範解答を入れてください')}
     if(!d.title)return toast('テスト名を入れてください');
     {const ng=d.questions.map((q,k)=>ruleNG(q)?k+1:0).filter(Boolean);if(ng.length){ruleMark();const f=app.querySelector('.qed.ng');if(f)f.scrollIntoView({block:'center'});return toast('ルールに合わない問題があります（'+ng.join('・')+'問目）。直してから保存してください')}}
-    const id=d.id||'t_'+uid();const {id:_,...rest}=d;
+    const id=d.id||'t_'+uid();ntfMine(id);const {id:_,...rest}=d;
     const sT=document.getElementById('sendT'),doSend=sT&&sT.checked,showN=document.getElementById('sendTN')?.checked!==false;
     try{await S.db.doc('tests/'+id).set({...rest,createdAt:d.createdAt||Date.now()});S.edit=null;location.hash='#t-'+id;render();toast('保存しました');if(doSend)sendSub(subj(rest.subjectId),rest,showN)}catch(e){toast('保存できませんでした（容量が大きすぎる可能性があります）')}
   };
@@ -1688,7 +1732,7 @@ function setupLarge(){
   lgIO.observe(h);
 }
 const NAV={key:null,d:0};
-const TABN={home:'小テスト勉強帳',cal:'カレンダー',done:'完了済み',find:'検索',me:'マイページ',move:'記録の引き継ぎ',admin:'届いた問題',ai:'AIで問題を作る',add:'問題の取り込み'};
+const TABN={ntf:'お知らせ',home:'小テスト勉強帳',cal:'カレンダー',done:'完了済み',find:'検索',me:'マイページ',move:'記録の引き継ぎ',admin:'届いた問題',ai:'AIで問題を作る',add:'問題の取り込み'};
 function chrome(){
   const h=location.hash.slice(1);let d=0,key=h||'home',title=TABN.home,bk=null,bl='戻る';
   if(TABN[h]){title=TABN[h];if(['move','ai','add','admin'].includes(h)){d=1;bk='#me';bl='マイページ'}}
@@ -1725,7 +1769,7 @@ document.getElementById('tabbar')?.addEventListener('click',e=>{const a=e.target
   db.collection('subjects').onSnapshot(sn=>{S.subjects=sn.docs.map(x=>({id:x.id,...x.data()}));ready()},()=>{sync.textContent='読み込みエラー'});
   db.collection('tests').onSnapshot(sn=>{S.tests=sn.docs.map(x=>({id:x.id,...x.data()}));ready()},()=>{sync.textContent='読み込みエラー'});
   importSeed(db).catch(()=>{}).then(()=>hideSync());setTimeout(()=>{pubSync();admDot();swInit();outFlush()},2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){admDot();outFlush()}});
-  db.collection('notes').onSnapshot(sn=>{S.notes=sn.docs.map(x=>({id:x.id,...x.data()}));if(S.loaded&&!S.run&&!S.edit)render()},()=>{});
+  db.collection('notes').onSnapshot(sn=>{S.notes=sn.docs.map(x=>({id:x.id,...x.data()}));S.notesIn=1;if(S.loaded&&!S.run&&!S.edit)render()},()=>{});
   db.collection('data/users/'+S.uid+'/lists/memos').onSnapshot(sn=>{sn.docs.forEach(x=>{if(!S.memos[x.id]||(x.data().updatedAt||0)>=(S.memos[x.id].updatedAt||0))S.memos[x.id]=x.data()});const m=document.getElementById('memo');if(m&&document.activeElement!==m&&!m._h&&location.hash.startsWith('s-',1)){const r=S.memos[location.hash.slice(3)];if(r){m.value=r.text||'';const st=document.getElementById('memoSt');if(st)st.textContent='最終保存 '+fmt(r.updatedAt)}}},()=>{});
   db.collection('data/users/'+S.uid+'/lists/progress').onSnapshot(sn=>{const r={};sn.docs.forEach(x=>r[x.id]=x.data());S.prog=r;if(S.loaded&&!S.run&&!S.edit&&(location.hash.startsWith('#t-')||location.hash.length<2))render()},()=>{});
   db.collection('data/users/'+S.uid).onSnapshot(sn=>{const r={};sn.docs.forEach(x=>r[x.id]=x.data());S.res=r;try{logImport()}catch(e){}if(S.loaded&&!S.run&&!S.edit)render()},()=>{});
