@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="c5ad6cb62e">
+<meta name="app-ver" content="0700f4e6b8">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -503,7 +503,7 @@ function render(){
   if(S.edit)return renderEdit();
   if(S.run)return renderRun();
   const h=location.hash.slice(1);
-  document.getElementById('tabH')?.classList.toggle('on',h!=='cal'&&h!=='done'&&h!=='find'&&!['me','move','ai','add','admin','ntf'].includes(h)&&!h.startsWith('upd-'));document.getElementById('tabC')?.classList.toggle('on',h==='cal');document.getElementById('tabD')?.classList.toggle('on',h==='done');document.getElementById('tabF')?.classList.toggle('on',h==='find');document.getElementById('me')?.classList.toggle('on',['me','move','ai','add','admin'].includes(h));
+  document.getElementById('tabH')?.classList.toggle('on',h!=='cal'&&h!=='done'&&h!=='find'&&!['me','move','ai','add','admin','ntf'].includes(h)&&!h.startsWith('upd-')&&!h.startsWith('ntfs-'));document.getElementById('tabC')?.classList.toggle('on',h==='cal');document.getElementById('tabD')?.classList.toggle('on',h==='done');document.getElementById('tabF')?.classList.toggle('on',h==='find');document.getElementById('me')?.classList.toggle('on',['me','move','ai','add','admin'].includes(h));
   updBadge();ntfDot();ntfSched();
   if(h.startsWith('s-')&&subj(h.slice(2)))return renderSubject(h.slice(2));
   if(h==='cal')return renderCal();
@@ -513,6 +513,7 @@ function render(){
   if(h==='ai')return renderAI();
   if(h==='ntf')return renderNtf();
   if(h.startsWith('upd-'))return renderUpd(h.slice(4));
+  if(h.startsWith('ntfs-'))return renderNtfSub(decodeURIComponent(h.slice(5)));
   if(h==='me')return renderMe();
   if(h==='add')return renderAdd();
   if(h==='admin')return renderAdmin();
@@ -1052,6 +1053,7 @@ function ntfDot(){const b=document.getElementById('bell');if(!b)return;const rd=
   b.classList.toggle('on',un);b.classList.toggle('cur',location.hash==='#ntf');b.setAttribute('aria-label',un?'お知らせ（未読あり）':'お知らせ');updBadge()}
 function ntfWhen(at){if(!at)return '';const d=Math.floor((Date.now()+9*36e5)/NTF_DAY)-Math.floor((at+9*36e5)/NTF_DAY);if(d<=0)return '今日';if(d===1)return '昨日';if(d<7)return d+'日前';const x=new Date(at+9*36e5);return (x.getUTCMonth()+1)+'/'+x.getUTCDate()}
 const UPD_INFO={
+'お知らせの「追加しました」を押すと、追加された内容の一覧を見られるように':[['お知らせの「追加しました」の行を押すと、その日に追加されたテストとまとめの一覧が出るようにしました','一覧から、それぞれのテストやまとめを直接開けます'],['ベル → お知らせ →「追加しました」の行を押します','「〇〇のページを開く」で科目のページへ移れます'],['お知らせを開く','#ntf']],
 'お知らせを、科目ごとの「追加しました」1件にまとめて少なく':[['テストやまとめがたくさん入っても、お知らせは科目ごとに1日1件（「G検定　テスト55件・まとめ10件を追加しました」のように）にまとめるようにしました','アイコンの数字と赤い点も、まとめた件数で数えます'],['お知らせの行を押すと、その科目のページを開きます','1つずつのテストやまとめは、お知らせの検索で探せます'],['お知らせを開く','#ntf']],
 '模擬試験を、時間を計らずに解けるように':[['模擬試験の画面に「時間を計らずに解く」ボタンを足しました。残り時間を出さず、時間切れもありません'],['G検定 → 模擬試験 →「時間を計らずに解く」'],null],
 '模擬試験（時間を計って、毎回ちがう問題）と、単元ごとの正答率の画面':[['教科に「模擬試験」を置けるようになりました。始めるたびに、決めた割合でちがう問題をランダムに出し、残り時間を表示します。時間になると自動で採点します','結果画面で、分野ごと・章ごとの正答率がわかります','教科のページに「単元ごとの正答率」を足しました。解いた単元を正答率の低い順に並べ、苦手な単元をまとめて解き直せます'],['G検定 → 模擬試験 →「模擬試験を始める」','教科のページの下の「単元ごとの正答率」から、苦手な単元を確かめます','正答率は、この端末でこの機能が入った後に解いた問題から数えます'],null],
@@ -1159,13 +1161,26 @@ const ntfKindOf=x=>x.k==='pub'||x.k==='sub'?'test':x.k;
 function ntfRow(x,rd){const un=!rd.has(ntfKey(x))?' un':'';let kd='',t='',sub='',go='',nv='';
   if(x.k==='ex'){kd='<span class="nk ex">試験が近い</span>';t=`${x.s.name} ${x.e.title||''}は${x.n<=0?'今日':x.n===1?'明日':'あと'+x.n+'日'}`;sub=[fmtEx(x.e),x.e.room].filter(Boolean).join(' ・ ');go='#s-'+x.s.id}
   else if(x.k==='upd'){const c=CHANGELOG.find(c=>c[0]===x.id)||[];kd='<span class="nk">アプリの更新</span>';t='Ver.'+x.id;sub=c[2]||'';go='#upd-'+x.id}
-  else if(x.k==='sub'){const s=subj(x.sid);kd='<span class="nk">追加しました</span>';t=s?s.name:'';sub=[x.nt?'テスト'+x.nt+'件':'',x.nn?'まとめ'+x.nn+'件':'',x.np?'みんなの問題'+x.np+'件':''].filter(Boolean).join('・')+'を追加しました';go='#s-'+x.sid}
+  else if(x.k==='sub'){const s=subj(x.sid);kd='<span class="nk">追加しました</span>';t=s?s.name:'';sub=[x.nt?'テスト'+x.nt+'件':'',x.nn?'まとめ'+x.nn+'件':'',x.np?'みんなの問題'+x.np+'件':''].filter(Boolean).join('・')+'を追加しました';go='#ntfs-'+x.id}
   else if(x.k==='note'){const n=S.notes.find(y=>y.id===x.id),s=n&&subj(n.subjectId);kd='<span class="nk">まとめを追加</span>';t=n?n.title:'';sub=s?s.name:'';nv=x.id}
   else{const tt=test(x.id),s=tt&&subj(tt.subjectId),q=tt?(tt.questions||[]).length:0;kd=`<span class="nk">${x.k==='pub'?'みんなの問題':'テストを追加'}</span>`;t=tt?tt.title:'';sub=[s&&s.name,q+'問',tt&&tt.author?'作成：'+(tt.author.nick||'名前なし'):''].filter(Boolean).join(' ・ ')+'';go='#t-'+x.id}
   x._q=fold([kd.replace(/<[^>]+>/g,''),t,sub].join(' '),true);
   const body=`<span class="nd" aria-hidden="true"></span><span class="nb">${kd}<span class="nt">${esc(t)}</span><span class="ns">${esc([sub,x.k==='ex'?'':ntfWhen(x.at)].filter(Boolean).join(' ・ '))}</span></span>`;
   const chev='<svg class="nc" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
   return go?`<button class="nr${un}" data-go="${esc(go)}">${body}${chev}</button>`:nv?`<button class="nr${un}" data-nfn="${esc(nv)}">${body}${chev}</button>`:`<div class="nr${un}">${body}</div>`}
+function renderNtfSub(key){const at=key.lastIndexOf('@'),sid=key.slice(0,at),day=+key.slice(at+1),s=subj(sid);
+  const inG=x=>Math.floor(((x.at||0)+9*36e5)/NTF_DAY)===day;
+  const it=ntfJ('qsb-ntf',[]).filter(x=>x.k!=='upd'&&inG(x));
+  const ts=[],ns=[];it.forEach(x=>{if(x.k==='note'){const n=S.notes.find(y=>y.id===x.id);if(n&&n.subjectId===sid)ns.push(n)}else{const t=test(x.id);if(t&&t.subjectId===sid&&!ts.includes(t))ts.push(t)}});
+  const by={};ts.forEach(t=>{const k=pathOf(t).join(' ／ ')||'その他';(by[k]=by[k]||[]).push(t)});
+  const cnt=t=>t.mock?mockTotal(t):(t.questions||[]).length;
+  const chev='<span class="note">›</span>';
+  app.innerHTML=`<h2>${esc(s?s.name:'')}</h2><p class="lead">${ntfWhen(it.reduce((a,x)=>Math.max(a,x.at||0),0))}に追加された内容です。${ts.length?'テスト'+ts.length+'件':''}${ts.length&&ns.length?'・':''}${ns.length?'まとめ'+ns.length+'件':''}</p>
+  <div class="row" style="margin-bottom:16px"><a class="btn p" href="#s-${esc(sid)}">${esc(s?s.name:'科目')}のページを開く</a></div>
+  ${Object.entries(by).map(([k,a])=>`<h3>${esc(k)}</h3><div class="list">${a.map(t=>`<a class="item" href="#t-${encodeURIComponent(t.id)}" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><br><span class="note">${cnt(t)}問${t.mock?'・'+esc(t.mock.min)+'分':''}</span></span>${chev}</a>`).join('')}</div>`).join('')}
+  ${ns.length?`<h3>まとめ</h3><div class="list">${ns.map(n=>`<button class="item" data-nsn="${esc(n.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left"><span style="flex:1;min-width:0"><b>${esc(n.title)}</b></span>${chev}</button>`).join('')}</div>`:''}
+  ${!ts.length&&!ns.length?'<div class="empty">追加された内容が見つかりませんでした（削除されたかもしれません）。</div>':''}`;
+  app.querySelectorAll('[data-nsn]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.nsn);if(!n)return;S.edit={kind:'noteview',data:n};render();window.scrollTo(0,0)})}
 function renderNtf(){try{ntfScan()}catch(e){}const all=ntfAll(),rd=new Set(ntfJ('qsb-ntf-rd',[]));
   const html=all.map(x=>ntfRow(x,rd));
   let pool=null;const getPool=()=>{if(pool)return pool;const have=new Set(all.map(ntfKey)),ex=[],pu=x=>{if(!have.has(ntfKey(x))){have.add(ntfKey(x));ex.push(x)}};
@@ -1225,8 +1240,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.51.0';
+const APP_VERSION='1.52.0';
 const CHANGELOG=[
+  ['1.52.0','12/19','お知らせの「追加しました」を押すと、追加された内容の一覧を見られるように'],
   ['1.51.0','12/19','お知らせを、科目ごとの「追加しました」1件にまとめて少なく'],
   ['1.50.1','12/19','模擬試験を、時間を計らずに解けるように'],
   ['1.50.0','12/19','模擬試験（時間を計って、毎回ちがう問題）と、単元ごとの正答率の画面'],
@@ -1909,6 +1925,7 @@ const TABN={ntf:'お知らせ',home:'小テスト勉強帳',cal:'カレンダー
 function chrome(){
   const h=location.hash.slice(1);let d=0,key=h||'home',title=TABN.home,bk=null,bl='戻る';
   if(h.startsWith('upd-')){d=2;title='Ver.'+h.slice(4);bk='#ntf';bl='戻る'}
+  else if(h.startsWith('ntfs-')){d=2;title='追加された内容';bk='#ntf';bl='お知らせ'}
   else if(TABN[h]){title=TABN[h];if(['move','ai','add','admin'].includes(h)){d=1;bk='#me';bl='マイページ'}}
   else if(h.startsWith('s-')&&subj(h.slice(2))){d=1;title=subj(h.slice(2)).name;bk='#home';bl='教科'}
   else if(h.startsWith('g-')){const m=h.slice(2),k=m.indexOf('~'),sid=m.slice(0,k),P=decodeURIComponent(m.slice(k+1)).split(SEP).filter(Boolean),s=subj(sid);d=2;title=P[P.length-1]||'テスト';if(s&&P.length>1){bk=gLink(sid,P.slice(0,-1));bl=P[P.length-2]}else{bk=s?'#s-'+sid:'#home';bl=s?s.name:'教科'}}
