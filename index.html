@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-ver" content="d87a84ad02">
+<meta name="app-ver" content="c5ad6cb62e">
 <title>小テスト勉強帳</title><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1170x2532.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash-1179x2556.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/favicon.png?v=3"><link rel="manifest" href="/manifest.json?v=3"><meta name="apple-mobile-web-app-title" content="勉強帳"><meta name="theme-color" content="#0031d8">
@@ -1044,12 +1044,15 @@ function ntfScan(){if(!S.loaded||!S.db||!S.seedDone)return;const now=Date.now(),
 function ntfExams(){const out=[];(S.subjects||[]).forEach(s=>exOf(s).forEach(e=>{if(exEnd(e)<new Date())return;const n=dayDiff(e);if(n<0||n>3)return;out.push({k:'ex',id:s.id+'@'+e.date+'@'+(e.start||''),at:Math.min(Date.now(),exDate(e).getTime()-3*NTF_DAY),s,e,n})}));return out}
 function ntfAll(){const ts=new Set((S.tests||[]).map(t=>t.id)),ns=new Set((S.notes||[]).map(n=>n.id)),cl=new Set(CHANGELOG.map(c=>c[0]));
   const it=ntfJ('qsb-ntf',[]).filter(x=>x.k==='upd'?cl.has(x.id):x.k==='note'?ns.has(x.id):ts.has(x.id));
-  return ntfExams().concat(it).sort((a,b)=>(b.at||0)-(a.at||0))}
+  const g={},rest=[];it.forEach(x=>{if(x.k==='upd'){rest.push(x);return}const o=x.k==='note'?S.notes.find(y=>y.id===x.id):test(x.id);const sid=o&&o.subjectId;if(!sid){rest.push(x);return}
+    const d=Math.floor(((x.at||0)+9*36e5)/NTF_DAY),key=sid+'@'+d;const v=g[key]||(g[key]={k:'sub',id:key,sid,at:0,nt:0,nn:0,np:0});v.at=Math.max(v.at,x.at||0);if(x.k==='note')v.nn++;else if(x.k==='pub')v.np++;else v.nt++});
+  return ntfExams().concat(rest,Object.values(g)).sort((a,b)=>(b.at||0)-(a.at||0))}
 const ntfKey=x=>x.k+':'+x.id;
 function ntfDot(){const b=document.getElementById('bell');if(!b)return;const rd=new Set(ntfJ('qsb-ntf-rd',[]));const un=ntfAll().some(x=>ntfRecent(x)&&!rd.has(ntfKey(x)));
   b.classList.toggle('on',un);b.classList.toggle('cur',location.hash==='#ntf');b.setAttribute('aria-label',un?'お知らせ（未読あり）':'お知らせ');updBadge()}
 function ntfWhen(at){if(!at)return '';const d=Math.floor((Date.now()+9*36e5)/NTF_DAY)-Math.floor((at+9*36e5)/NTF_DAY);if(d<=0)return '今日';if(d===1)return '昨日';if(d<7)return d+'日前';const x=new Date(at+9*36e5);return (x.getUTCMonth()+1)+'/'+x.getUTCDate()}
 const UPD_INFO={
+'お知らせを、科目ごとの「追加しました」1件にまとめて少なく':[['テストやまとめがたくさん入っても、お知らせは科目ごとに1日1件（「G検定　テスト55件・まとめ10件を追加しました」のように）にまとめるようにしました','アイコンの数字と赤い点も、まとめた件数で数えます'],['お知らせの行を押すと、その科目のページを開きます','1つずつのテストやまとめは、お知らせの検索で探せます'],['お知らせを開く','#ntf']],
 '模擬試験を、時間を計らずに解けるように':[['模擬試験の画面に「時間を計らずに解く」ボタンを足しました。残り時間を出さず、時間切れもありません'],['G検定 → 模擬試験 →「時間を計らずに解く」'],null],
 '模擬試験（時間を計って、毎回ちがう問題）と、単元ごとの正答率の画面':[['教科に「模擬試験」を置けるようになりました。始めるたびに、決めた割合でちがう問題をランダムに出し、残り時間を表示します。時間になると自動で採点します','結果画面で、分野ごと・章ごとの正答率がわかります','教科のページに「単元ごとの正答率」を足しました。解いた単元を正答率の低い順に並べ、苦手な単元をまとめて解き直せます'],['G検定 → 模擬試験 →「模擬試験を始める」','教科のページの下の「単元ごとの正答率」から、苦手な単元を確かめます','正答率は、この端末でこの機能が入った後に解いた問題から数えます'],null],
 'お知らせの検索で、これまでのすべての更新・テスト・まとめも探せるように':[['お知らせの検索欄に言葉を打つと、お知らせにたまっている分だけでなく、これまでのすべてのアプリの更新と、入っているすべてのテスト・まとめから探すようになりました','見つかったものは、追加された日の新しい順に並びます'],['ベル → お知らせ → いちばん上の検索欄に打ちます','「テスト」「まとめ」「更新」のボタンと組み合わせて絞り込めます','検索欄を空にすると、いつもの直近5日の一覧に戻ります'],['お知らせを開く','#ntf']],
@@ -1152,10 +1155,11 @@ function renderUpd(v){const c=CHANGELOG.find(x=>x[0]===v);if(!c){app.innerHTML='
   ${I?`<h3>変わったこと</h3>${li(I[0])}<h3>使い方</h3>${li(I[1])}${I[2]?`<button class="btn p" data-go="${esc(I[2][1])}" style="margin-top:8px">${esc(I[2][0])}</button>`:''}`:''}`}
 const ntfRecent=x=>x.k==='ex'||Date.now()-(x.at||0)<5*NTF_DAY;
 const NTF_KINDS=[['all','すべて'],['test','テスト'],['note','まとめ'],['upd','更新'],['ex','試験']];
-const ntfKindOf=x=>x.k==='pub'?'test':x.k;
+const ntfKindOf=x=>x.k==='pub'||x.k==='sub'?'test':x.k;
 function ntfRow(x,rd){const un=!rd.has(ntfKey(x))?' un':'';let kd='',t='',sub='',go='',nv='';
   if(x.k==='ex'){kd='<span class="nk ex">試験が近い</span>';t=`${x.s.name} ${x.e.title||''}は${x.n<=0?'今日':x.n===1?'明日':'あと'+x.n+'日'}`;sub=[fmtEx(x.e),x.e.room].filter(Boolean).join(' ・ ');go='#s-'+x.s.id}
   else if(x.k==='upd'){const c=CHANGELOG.find(c=>c[0]===x.id)||[];kd='<span class="nk">アプリの更新</span>';t='Ver.'+x.id;sub=c[2]||'';go='#upd-'+x.id}
+  else if(x.k==='sub'){const s=subj(x.sid);kd='<span class="nk">追加しました</span>';t=s?s.name:'';sub=[x.nt?'テスト'+x.nt+'件':'',x.nn?'まとめ'+x.nn+'件':'',x.np?'みんなの問題'+x.np+'件':''].filter(Boolean).join('・')+'を追加しました';go='#s-'+x.sid}
   else if(x.k==='note'){const n=S.notes.find(y=>y.id===x.id),s=n&&subj(n.subjectId);kd='<span class="nk">まとめを追加</span>';t=n?n.title:'';sub=s?s.name:'';nv=x.id}
   else{const tt=test(x.id),s=tt&&subj(tt.subjectId),q=tt?(tt.questions||[]).length:0;kd=`<span class="nk">${x.k==='pub'?'みんなの問題':'テストを追加'}</span>`;t=tt?tt.title:'';sub=[s&&s.name,q+'問',tt&&tt.author?'作成：'+(tt.author.nick||'名前なし'):''].filter(Boolean).join(' ・ ')+'';go='#t-'+x.id}
   x._q=fold([kd.replace(/<[^>]+>/g,''),t,sub].join(' '),true);
@@ -1174,7 +1178,7 @@ function renderNtf(){try{ntfScan()}catch(e){}const all=ntfAll(),rd=new Set(ntfJ(
   app.innerHTML=`<h2>お知らせ</h2><p class="note" style="margin-top:-6px">${unN?'新しいお知らせが'+unN+'件あります。':'新しいお知らせはありません。'}</p>
   <input type="search" id="nfq" placeholder="検索（これまでの更新・テスト・まとめも）" value="${esc(S.ntfQ||'')}" style="margin-bottom:10px">
   <div class="chips" id="nfk" role="group" aria-label="種類で絞り込む" style="margin-bottom:16px">${NTF_KINDS.map(([k,l])=>`<button class="chip${S.ntfK===k?' on':''}" data-nk="${k}" aria-pressed="${S.ntfK===k}">${l}</button>`).join('')}</div>
-  <div id="nfl"></div><p class="note">直近5日のお知らせを表示しています。新しく入ったテスト・まとめ、アプリの更新、3日以内の試験をお知らせします（この端末で、30日分まで）。</p>`;
+  <div id="nfl"></div><p class="note">直近5日のお知らせを表示しています。新しく入ったテスト・まとめ（科目ごとに1日1件にまとめます）、アプリの更新、3日以内の試験をお知らせします（この端末で、30日分まで）。</p>`;
   const draw=()=>{const w=fold(S.ntfQ||'',true).split(/\s+/).filter(Boolean),k=S.ntfK,srch=w.length>0;
     if(!YOMI&&w.some(isHira))loadYomi().then(()=>{if(YOMI&&document.getElementById('nfl'))draw()});const W=w.map(y=>YOMI&&isHira(y)?[y,...yomiAlts(y,z=>fold(z,true))]:[y]);
     const P=srch?getPool():{items:all,html};const ok=i=>{const x=P.items[i];return (k==='all'||ntfKindOf(x)===k)&&W.every(A=>A.some(y=>x._q.includes(y)))};
@@ -1221,8 +1225,9 @@ function renderMe(){
   const ex=document.getElementById('expW');if(ex)ex.onclick=exportStandalone;
 }
 
-const APP_VERSION='1.50.1';
+const APP_VERSION='1.51.0';
 const CHANGELOG=[
+  ['1.51.0','12/19','お知らせを、科目ごとの「追加しました」1件にまとめて少なく'],
   ['1.50.1','12/19','模擬試験を、時間を計らずに解けるように'],
   ['1.50.0','12/19','模擬試験（時間を計って、毎回ちがう問題）と、単元ごとの正答率の画面'],
  ['1.49.0','12/18','お知らせの検索で、これまでのすべての更新・テスト・まとめも探せるように'],
